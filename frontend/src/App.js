@@ -361,4 +361,17 @@ function ParentCompany() {
   );
 }
 
-export default App;
+export default ParentCompany;
+
+function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<ParentCompany />} />
+        <Route path="/store" element={<Store />} />
+      </Routes>
+    </Router>
+  );
+}
+
+export { App };
