@@ -363,6 +363,184 @@ async def update_company_info(section: str, content: Dict[str, Any]):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to update company info: {str(e)}")
 
+# Product management endpoints
+@app.get("/api/products")
+async def get_products(category: Optional[str] = None, search: Optional[str] = None):
+    """Get all products with optional filtering"""
+    try:
+        db = await get_database()
+        
+        # Build query filter
+        query_filter = {}
+        if category and category != "all":
+            query_filter["category"] = category
+        
+        products_cursor = db.products.find(query_filter).sort("created_at", -1)
+        products_list = await products_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents and remove _id
+        formatted_products = []
+        for product in products_list:
+            product.pop('_id', None)
+            
+            # Apply search filter if provided
+            if search:
+                search_lower = search.lower()
+                if (search_lower in product.get('name', '').lower() or 
+                    search_lower in product.get('description', '').lower()):
+                    formatted_products.append(product)
+            else:
+                formatted_products.append(product)
+        
+        return {"data": formatted_products}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch products: {str(e)}")
+
+@app.post("/api/admin/products")
+async def create_product(product: Product):
+    """Create a new product (admin only)"""
+    try:
+        db = await get_database()
+        
+        # Convert Pydantic model to dict
+        product_dict = product.model_dump()
+        
+        # Insert into database
+        result = await db.products.insert_one(product_dict)
+        
+        if result.inserted_id:
+            return {"message": "Product created successfully", "id": product.id}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to create product")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to create product: {str(e)}")
+
+@app.put("/api/admin/products/{product_id}")
+async def update_product(product_id: str, product_data: Dict[str, Any]):
+    """Update a product (admin only)"""
+    try:
+        db = await get_database()
+        
+        # Add updated timestamp
+        product_data["updated_at"] = datetime.now(timezone.utc)
+        
+        result = await db.products.update_one(
+            {"id": product_id},
+            {"$set": product_data}
+        )
+        
+        if result.modified_count > 0:
+            return {"message": "Product updated successfully"}
+        else:
+            raise HTTPException(status_code=404, detail="Product not found")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update product: {str(e)}")
+
+@app.delete("/api/admin/products/{product_id}")
+async def delete_product(product_id: str):
+    """Delete a product (admin only)"""
+    try:
+        db = await get_database()
+        
+        result = await db.products.delete_one({"id": product_id})
+        
+        if result.deleted_count > 0:
+            return {"message": "Product deleted successfully"}
+        else:
+            raise HTTPException(status_code=404, detail="Product not found")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete product: {str(e)}")
+
+# Order management endpoints
+@app.post("/api/orders")
+async def create_order(order: Order):
+    """Create a new order"""
+    try:
+        db = await get_database()
+        
+        # Convert Pydantic model to dict
+        order_dict = order.model_dump()
+        
+        # Insert into database
+        result = await db.orders.insert_one(order_dict)
+        
+        if result.inserted_id:
+            return {"message": "Order created successfully", "order_id": order.id}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to create order")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to create order: {str(e)}")
+
+@app.get("/api/admin/orders")
+async def get_orders():
+    """Get all orders (admin only)"""
+    try:
+        db = await get_database()
+        orders_cursor = db.orders.find().sort("created_at", -1)
+        orders_list = await orders_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents and remove _id
+        formatted_orders = []
+        for order in orders_list:
+            order.pop('_id', None)
+            formatted_orders.append(order)
+        
+        return {"data": formatted_orders}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch orders: {str(e)}")
+
+# Payment gateway management endpoints
+@app.get("/api/admin/payment-gateways")
+async def get_payment_gateways():
+    """Get all payment gateway configurations (admin only)"""
+    try:
+        db = await get_database()
+        gateways_cursor = db.payment_gateways.find()
+        gateways_list = await gateways_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents and remove _id, hide sensitive data
+        formatted_gateways = []
+        for gateway in gateways_list:
+            gateway.pop('_id', None)
+            # Hide sensitive keys for security
+            if 'api_key' in gateway:
+                gateway['api_key'] = '***masked***' if gateway['api_key'] else None
+            if 'secret_key' in gateway:
+                gateway['secret_key'] = '***masked***' if gateway['secret_key'] else None
+            formatted_gateways.append(gateway)
+        
+        return {"data": formatted_gateways}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch payment gateways: {str(e)}")
+
+@app.post("/api/admin/payment-gateways")
+async def create_payment_gateway(gateway: PaymentGateway):
+    """Create or update payment gateway configuration (admin only)"""
+    try:
+        db = await get_database()
+        
+        # Convert Pydantic model to dict
+        gateway_dict = gateway.model_dump()
+        
+        # Upsert by name
+        result = await db.payment_gateways.update_one(
+            {"name": gateway.name},
+            {"$set": gateway_dict},
+            upsert=True
+        )
+        
+        if result.modified_count > 0 or result.upserted_id:
+            return {"message": f"Payment gateway '{gateway.name}' configured successfully"}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to configure payment gateway")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to configure payment gateway: {str(e)}")
+
 # Error handlers
 @app.exception_handler(404)
 async def not_found_handler(request, exc):
