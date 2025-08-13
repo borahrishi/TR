@@ -361,7 +361,7 @@ function ParentCompany() {
   );
 }
 
-export default ParentCompany;
+export default App;
 
 function App() {
   return (
@@ -373,5 +373,3 @@ function App() {
     </Router>
   );
 }
-
-export { App };
