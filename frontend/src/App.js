@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import './App.css';
+import Store from './store';
 import { ChevronRight, Heart, Users, Globe, Award, ArrowRight, Menu, X, ShoppingCart, Star, Filter, Search, Plus, Minus, CreditCard, User, Package, Truck } from 'lucide-react';
 
-function App() {
+function ParentCompany() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrollY, setScrollY] = useState(0);
 
