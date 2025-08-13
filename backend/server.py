@@ -51,6 +51,44 @@ class CompanyInfo(BaseModel):
     content: Dict[str, Any]
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class Product(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    category: str
+    price: float
+    original_price: Optional[float] = None
+    description: str
+    image_url: str
+    rating: float = 4.5
+    reviews: int = 0
+    artisan: str
+    in_stock: bool = True
+    sustainable: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Order(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    customer_email: str
+    customer_name: str
+    customer_address: str
+    items: List[Dict[str, Any]]
+    total_amount: float
+    status: str = "pending"  # pending, confirmed, shipped, delivered, cancelled
+    payment_status: str = "pending"  # pending, paid, failed, refunded
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PaymentGateway(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str  # stripe, razorpay, paypal
+    is_active: bool = False
+    api_key: Optional[str] = None
+    secret_key: Optional[str] = None
+    webhook_secret: Optional[str] = None
+    config: Dict[str, Any] = {}
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 # Database connection functions
 async def connect_to_mongo():
     """Create database connection"""
