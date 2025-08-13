@@ -1,0 +1,254 @@
+import requests
+import sys
+import json
+from datetime import datetime
+from typing import Dict, Any
+
+class TrulyRuralAPITester:
+    def __init__(self, base_url="https://artisan-market-12.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name: str, success: bool, details: str = ""):
+        """Log test result"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            print(f"✅ {name} - PASSED")
+        else:
+            print(f"❌ {name} - FAILED: {details}")
+        
+        self.test_results.append({
+            "name": name,
+            "success": success,
+            "details": details
+        })
+
+    def run_test(self, name: str, method: str, endpoint: str, expected_status: int, data: Dict[Any, Any] = None, headers: Dict[str, str] = None) -> tuple:
+        """Run a single API test"""
+        url = f"{self.base_url}/{endpoint}"
+        if headers is None:
+            headers = {'Content-Type': 'application/json'}
+
+        print(f"\n🔍 Testing {name}...")
+        print(f"   URL: {url}")
+        
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=headers, timeout=10)
+
+            success = response.status_code == expected_status
+            
+            if success:
+                self.log_test(name, True)
+                try:
+                    return True, response.json()
+                except:
+                    return True, response.text
+            else:
+                self.log_test(name, False, f"Expected {expected_status}, got {response.status_code}. Response: {response.text[:200]}")
+                return False, {}
+
+        except requests.exceptions.Timeout:
+            self.log_test(name, False, "Request timeout")
+            return False, {}
+        except requests.exceptions.ConnectionError:
+            self.log_test(name, False, "Connection error")
+            return False, {}
+        except Exception as e:
+            self.log_test(name, False, f"Error: {str(e)}")
+            return False, {}
+
+    def test_health_check(self):
+        """Test health check endpoint"""
+        return self.run_test("Health Check", "GET", "api/health", 200)
+
+    def test_company_info(self):
+        """Test company info endpoints"""
+        # Test get all company info
+        success, data = self.run_test("Get All Company Info", "GET", "api/company-info", 200)
+        
+        # Test get specific section
+        if success:
+            self.run_test("Get Hero Section", "GET", "api/company-info/hero", 200)
+            self.run_test("Get Stats Section", "GET", "api/company-info/stats", 200)
+        
+        return success
+
+    def test_products_api(self):
+        """Test products API"""
+        # Test get all products
+        success, products_data = self.run_test("Get All Products", "GET", "api/products", 200)
+        
+        # Test category filtering
+        self.run_test("Get Textiles Products", "GET", "api/products?category=textiles", 200)
+        self.run_test("Get Jewelry Products", "GET", "api/products?category=jewelry", 200)
+        
+        # Test search functionality
+        self.run_test("Search Products", "GET", "api/products?search=silk", 200)
+        
+        return success, products_data
+
+    def test_contact_form(self):
+        """Test contact form submission"""
+        contact_data = {
+            "name": "Test User",
+            "email": "test@example.com",
+            "subject": "Test Inquiry",
+            "message": "This is a test message from automated testing."
+        }
+        
+        return self.run_test("Submit Contact Form", "POST", "api/contact", 200, contact_data)
+
+    def test_newsletter_subscription(self):
+        """Test newsletter subscription"""
+        newsletter_data = {
+            "email": f"test_{datetime.now().strftime('%H%M%S')}@example.com"
+        }
+        
+        return self.run_test("Newsletter Subscription", "POST", "api/newsletter/subscribe", 200, newsletter_data)
+
+    def test_order_creation(self):
+        """Test order creation"""
+        order_data = {
+            "customer_email": "customer@example.com",
+            "customer_name": "Test Customer",
+            "customer_address": "123 Test Street, Test City, Test Country",
+            "items": [
+                {
+                    "id": "test-product-1",
+                    "name": "Test Product",
+                    "price": 99.99,
+                    "quantity": 2
+                }
+            ],
+            "total_amount": 199.98
+        }
+        
+        return self.run_test("Create Order", "POST", "api/orders", 200, order_data)
+
+    def test_admin_endpoints(self):
+        """Test admin endpoints (these might require authentication in production)"""
+        print("\n📋 Testing Admin Endpoints (may require authentication)...")
+        
+        # Test get contact inquiries
+        self.run_test("Get Contact Inquiries (Admin)", "GET", "api/admin/contacts", 200)
+        
+        # Test get newsletter subscribers
+        self.run_test("Get Newsletter Subscribers (Admin)", "GET", "api/admin/newsletter", 200)
+        
+        # Test get orders
+        self.run_test("Get Orders (Admin)", "GET", "api/admin/orders", 200)
+        
+        # Test get payment gateways
+        self.run_test("Get Payment Gateways (Admin)", "GET", "api/admin/payment-gateways", 200)
+
+    def test_product_management(self):
+        """Test product management endpoints"""
+        print("\n🛍️ Testing Product Management...")
+        
+        # Test create product (admin)
+        new_product = {
+            "name": "Test Handwoven Scarf",
+            "category": "textiles",
+            "price": 79.99,
+            "original_price": 99.99,
+            "description": "Beautiful handwoven scarf for testing purposes",
+            "image_url": "https://example.com/test-image.jpg",
+            "artisan": "Test Artisan, Test Location",
+            "in_stock": True,
+            "sustainable": True
+        }
+        
+        success, create_response = self.run_test("Create Product (Admin)", "POST", "api/admin/products", 200, new_product)
+        
+        if success and 'id' in create_response:
+            product_id = create_response['id']
+            
+            # Test update product
+            update_data = {
+                "price": 69.99,
+                "description": "Updated description for testing"
+            }
+            self.run_test("Update Product (Admin)", "PUT", f"api/admin/products/{product_id}", 200, update_data)
+            
+            # Test delete product
+            self.run_test("Delete Product (Admin)", "DELETE", f"api/admin/products/{product_id}", 200)
+
+    def test_payment_gateway_config(self):
+        """Test payment gateway configuration"""
+        print("\n💳 Testing Payment Gateway Configuration...")
+        
+        gateway_config = {
+            "name": "test_gateway",
+            "is_active": False,
+            "api_key": "test_api_key",
+            "secret_key": "test_secret_key",
+            "config": {
+                "currency": "USD",
+                "test_mode": True
+            }
+        }
+        
+        self.run_test("Configure Payment Gateway (Admin)", "POST", "api/admin/payment-gateways", 200, gateway_config)
+
+    def run_all_tests(self):
+        """Run all API tests"""
+        print("🚀 Starting Truly Rural API Testing...")
+        print(f"Base URL: {self.base_url}")
+        print("=" * 60)
+
+        # Core API tests
+        self.test_health_check()
+        self.test_company_info()
+        products_success, products_data = self.test_products_api()
+        self.test_contact_form()
+        self.test_newsletter_subscription()
+        self.test_order_creation()
+        
+        # Admin tests
+        self.test_admin_endpoints()
+        self.test_product_management()
+        self.test_payment_gateway_config()
+
+        # Print summary
+        print("\n" + "=" * 60)
+        print("📊 TEST SUMMARY")
+        print("=" * 60)
+        print(f"Total Tests: {self.tests_run}")
+        print(f"Passed: {self.tests_passed}")
+        print(f"Failed: {self.tests_run - self.tests_passed}")
+        print(f"Success Rate: {(self.tests_passed/self.tests_run)*100:.1f}%")
+        
+        # Print failed tests
+        failed_tests = [test for test in self.test_results if not test['success']]
+        if failed_tests:
+            print("\n❌ FAILED TESTS:")
+            for test in failed_tests:
+                print(f"   • {test['name']}: {test['details']}")
+        
+        # Return success if more than 70% tests pass
+        return (self.tests_passed / self.tests_run) >= 0.7
+
+def main():
+    """Main test execution"""
+    tester = TrulyRuralAPITester()
+    success = tester.run_all_tests()
+    
+    if success:
+        print("\n🎉 Backend API testing completed successfully!")
+        return 0
+    else:
+        print("\n⚠️ Backend API testing completed with issues!")
+        return 1
+
+if __name__ == "__main__":
+    sys.exit(main())
