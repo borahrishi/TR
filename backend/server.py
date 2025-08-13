@@ -1,75 +1,304 @@
-from fastapi import FastAPI, APIRouter
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-import os
-import logging
-from pathlib import Path
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional, Dict, Any
+import os
+from datetime import datetime, timezone
 import uuid
-from datetime import datetime
+from motor.motor_asyncio import AsyncIOMotorClient
+import asyncio
 
+# Initialize FastAPI app
+app = FastAPI(title="Truly Rural API", version="1.0.0")
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
-
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
-
-
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
-
-# Include the router in the main app
-app.include_router(api_router)
-
+# CORS middleware
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+# MongoDB setup
+MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
+DATABASE_NAME = "truly_rural"
+
+# Global database client
+db_client = None
+database = None
+
+# Database models
+class ContactInquiry(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    email: str
+    subject: str
+    message: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    status: str = "new"  # new, read, responded
+
+class Newsletter(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    email: str
+    subscribed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    status: str = "active"  # active, unsubscribed
+
+class CompanyInfo(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    section: str  # hero, about, impact, etc.
+    content: Dict[str, Any]
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Database connection functions
+async def connect_to_mongo():
+    """Create database connection"""
+    global db_client, database
+    try:
+        db_client = AsyncIOMotorClient(MONGO_URL)
+        database = db_client[DATABASE_NAME]
+        # Test the connection
+        await database.command("ping")
+        print(f"Connected to MongoDB at {MONGO_URL}")
+        
+        # Initialize default company info
+        await initialize_default_data()
+        
+    except Exception as e:
+        print(f"Failed to connect to MongoDB: {e}")
+        raise e
+
+async def close_mongo_connection():
+    """Close database connection"""
+    global db_client
+    if db_client:
+        db_client.close()
+        print("Disconnected from MongoDB")
+
+async def get_database():
+    """Get database instance"""
+    if database is None:
+        await connect_to_mongo()
+    return database
+
+async def initialize_default_data():
+    """Initialize default company information"""
+    try:
+        # Check if company info already exists
+        existing = await database.company_info.find_one({"section": "hero"})
+        if not existing:
+            default_data = [
+                {
+                    "id": str(uuid.uuid4()),
+                    "section": "hero",
+                    "content": {
+                        "title": "Empowering Rural Communities, One Craft at a Time",
+                        "subtitle": "Connecting traditional artisans with global markets through ethical sourcing, sustainable practices, and meaningful partnerships that transform lives.",
+                        "cta_primary": "Explore Our Brands",
+                        "cta_secondary": "Our Story"
+                    },
+                    "updated_at": datetime.now(timezone.utc)
+                },
+                {
+                    "id": str(uuid.uuid4()),
+                    "section": "stats",
+                    "content": {
+                        "artisans_empowered": "50,000+",
+                        "villages_connected": "200+",
+                        "products_sold": "1M+",
+                        "countries_reached": "15"
+                    },
+                    "updated_at": datetime.now(timezone.utc)
+                }
+            ]
+            
+            await database.company_info.insert_many(default_data)
+            print("Default company data initialized")
+            
+    except Exception as e:
+        print(f"Error initializing default data: {e}")
+
+# Startup and shutdown events
+@app.on_event("startup")
+async def startup_event():
+    await connect_to_mongo()
 
 @app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+async def shutdown_event():
+    await close_mongo_connection()
+
+# API Routes
+
+# Health check
+@app.get("/api/health")
+async def health_check():
+    return {"status": "healthy", "service": "Truly Rural API"}
+
+# Company information endpoints
+@app.get("/api/company-info")
+async def get_company_info():
+    """Get all company information"""
+    try:
+        db = await get_database()
+        info_cursor = db.company_info.find()
+        info_list = await info_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents to dict and remove _id
+        formatted_info = []
+        for info in info_list:
+            info.pop('_id', None)
+            formatted_info.append(info)
+        
+        return {"data": formatted_info}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch company info: {str(e)}")
+
+@app.get("/api/company-info/{section}")
+async def get_company_info_by_section(section: str):
+    """Get company information by section"""
+    try:
+        db = await get_database()
+        info = await db.company_info.find_one({"section": section})
+        
+        if not info:
+            raise HTTPException(status_code=404, detail=f"Section '{section}' not found")
+        
+        info.pop('_id', None)
+        return {"data": info}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch section info: {str(e)}")
+
+# Contact form endpoint
+@app.post("/api/contact")
+async def submit_contact_form(inquiry: ContactInquiry):
+    """Submit a contact form inquiry"""
+    try:
+        db = await get_database()
+        
+        # Convert Pydantic model to dict
+        inquiry_dict = inquiry.model_dump()
+        
+        # Insert into database
+        result = await db.contact_inquiries.insert_one(inquiry_dict)
+        
+        if result.inserted_id:
+            return {"message": "Contact inquiry submitted successfully", "id": inquiry.id}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to save contact inquiry")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to submit contact inquiry: {str(e)}")
+
+# Newsletter subscription endpoint
+@app.post("/api/newsletter/subscribe")
+async def subscribe_newsletter(newsletter: Newsletter):
+    """Subscribe to newsletter"""
+    try:
+        db = await get_database()
+        
+        # Check if email already exists
+        existing = await db.newsletter.find_one({"email": newsletter.email})
+        if existing:
+            return {"message": "Email already subscribed to newsletter"}
+        
+        # Convert Pydantic model to dict
+        newsletter_dict = newsletter.model_dump()
+        
+        # Insert into database
+        result = await db.newsletter.insert_one(newsletter_dict)
+        
+        if result.inserted_id:
+            return {"message": "Successfully subscribed to newsletter", "id": newsletter.id}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to subscribe to newsletter")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to subscribe to newsletter: {str(e)}")
+
+# Get contact inquiries (for admin)
+@app.get("/api/admin/contacts")
+async def get_contact_inquiries():
+    """Get all contact inquiries (admin only)"""
+    try:
+        db = await get_database()
+        inquiries_cursor = db.contact_inquiries.find().sort("created_at", -1)
+        inquiries_list = await inquiries_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents and remove _id
+        formatted_inquiries = []
+        for inquiry in inquiries_list:
+            inquiry.pop('_id', None)
+            formatted_inquiries.append(inquiry)
+        
+        return {"data": formatted_inquiries}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch contact inquiries: {str(e)}")
+
+# Get newsletter subscribers (for admin)
+@app.get("/api/admin/newsletter")
+async def get_newsletter_subscribers():
+    """Get all newsletter subscribers (admin only)"""
+    try:
+        db = await get_database()
+        subscribers_cursor = db.newsletter.find().sort("subscribed_at", -1)
+        subscribers_list = await subscribers_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents and remove _id
+        formatted_subscribers = []
+        for subscriber in subscribers_list:
+            subscriber.pop('_id', None)
+            formatted_subscribers.append(subscriber)
+        
+        return {"data": formatted_subscribers}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch newsletter subscribers: {str(e)}")
+
+# Update company information (for admin)
+@app.put("/api/admin/company-info/{section}")
+async def update_company_info(section: str, content: Dict[str, Any]):
+    """Update company information by section (admin only)"""
+    try:
+        db = await get_database()
+        
+        # Update or create section
+        update_data = {
+            "section": section,
+            "content": content,
+            "updated_at": datetime.now(timezone.utc)
+        }
+        
+        result = await db.company_info.update_one(
+            {"section": section},
+            {"$set": update_data},
+            upsert=True
+        )
+        
+        if result.modified_count > 0 or result.upserted_id:
+            return {"message": f"Company info for section '{section}' updated successfully"}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to update company info")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update company info: {str(e)}")
+
+# Error handlers
+@app.exception_handler(404)
+async def not_found_handler(request, exc):
+    return JSONResponse(
+        status_code=404,
+        content={"detail": "Endpoint not found"}
+    )
+
+@app.exception_handler(500)
+async def internal_error_handler(request, exc):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"}
+    )
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)
