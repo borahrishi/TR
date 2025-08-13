@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
-import { ChevronRight, Heart, Users, Globe, Award, ArrowRight, Menu, X } from 'lucide-react';
+import { ChevronRight, Heart, Users, Globe, Award, ArrowRight, Menu, X, ShoppingCart, Star, Filter, Search, Plus, Minus, CreditCard, User, Package, Truck } from 'lucide-react';
 
 function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
