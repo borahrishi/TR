@@ -121,7 +121,7 @@ async def get_database():
     return database
 
 async def initialize_default_data():
-    """Initialize default company information"""
+    """Initialize default company information and sample products"""
     try:
         # Check if company info already exists
         existing = await database.company_info.find_one({"section": "hero"})
@@ -153,6 +153,47 @@ async def initialize_default_data():
             
             await database.company_info.insert_many(default_data)
             print("Default company data initialized")
+
+        # Initialize sample products
+        existing_products = await database.products.find_one()
+        if not existing_products:
+            sample_products = [
+                {
+                    "id": str(uuid.uuid4()),
+                    "name": "Handwoven Silk Saree",
+                    "category": "textiles",
+                    "price": 299.0,
+                    "original_price": 399.0,
+                    "description": "Exquisite handwoven silk saree crafted by master weavers in rural Bengal. Each piece tells a story of tradition and skill.",
+                    "image_url": "https://images.unsplash.com/photo-1593671186131-d58817e7dee0",
+                    "rating": 4.8,
+                    "reviews": 124,
+                    "artisan": "Meera Devi, West Bengal",
+                    "in_stock": True,
+                    "sustainable": True,
+                    "created_at": datetime.now(timezone.utc),
+                    "updated_at": datetime.now(timezone.utc)
+                },
+                {
+                    "id": str(uuid.uuid4()),
+                    "name": "Traditional Gold Necklace",
+                    "category": "jewelry",
+                    "price": 599.0,
+                    "original_price": 799.0,
+                    "description": "Authentic gold-plated necklace inspired by traditional Indian designs. Handcrafted with intricate detailing.",
+                    "image_url": "https://images.unsplash.com/photo-1616837874254-8d5aaa63e273",
+                    "rating": 4.9,
+                    "reviews": 89,
+                    "artisan": "Rajesh Kumar, Rajasthan",
+                    "in_stock": True,
+                    "sustainable": True,
+                    "created_at": datetime.now(timezone.utc),
+                    "updated_at": datetime.now(timezone.utc)
+                }
+            ]
+            
+            await database.products.insert_many(sample_products)
+            print("Sample products initialized")
             
     except Exception as e:
         print(f"Error initializing default data: {e}")
