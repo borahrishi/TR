@@ -260,6 +260,8 @@ const AdminDashboard = () => {
             </div>
           )}
 
+          {activeTab === 'analytics' && <AnalyticsDashboard />}
+
           {activeTab === 'orders' && (
             <div>
               {/* Orders Header */}
