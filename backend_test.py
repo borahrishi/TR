@@ -1118,18 +1118,18 @@ class TrulyRuralAPITester:
         return (self.tests_passed / self.tests_run) >= 0.75
 
 def main():
-    """Main test execution - Analytics and Production-Ready Systems Focus"""
+    """Main test execution - Enterprise-Grade Admin System Focus"""
     tester = TrulyRuralAPITester()
     
-    # Run priority tests focused on analytics and production-ready systems
-    success = tester.run_priority_tests_only()
+    # Run comprehensive admin system tests
+    success = tester.run_admin_system_tests()
     
     if success:
-        print("\n🎉 Analytics and production-ready systems testing completed successfully!")
-        print("   🚀 Ready for production deployment!")
+        print("\n🎉 Enterprise-grade admin system testing completed successfully!")
+        print("   🚀 Admin system ready for production deployment!")
         return 0
     else:
-        print("\n⚠️ Analytics and production-ready systems testing completed with issues!")
+        print("\n⚠️ Enterprise-grade admin system testing completed with issues!")
         print("   🔧 Review failed tests before production deployment.")
         return 1
 
