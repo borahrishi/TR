@@ -1075,8 +1075,35 @@ const StoreContent = () => {
                     </div>
 
                     <div className="border-t pt-4">
+                      <div className="mb-4">
+                        <h5 className="font-semibold text-gray-900 mb-3">Choose Payment Package</h5>
+                        <div className="space-y-2">
+                          <div className="border rounded-lg p-3 bg-gradient-to-r from-emerald-50 to-emerald-100 border-emerald-200">
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <h6 className="font-semibold text-emerald-800">Premium Package</h6>
+                                <p className="text-sm text-emerald-600">Curated premium artisan collection</p>
+                              </div>
+                              <span className="text-xl font-bold text-emerald-700">$99.99</span>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 text-xs">
+                            <div className="border rounded p-2 text-center cursor-pointer hover:bg-gray-50" onClick={() => initiatePayment('starter')}>
+                              <div className="font-semibold">Starter - $29.99</div>
+                              <div className="text-gray-600">Basic selection</div>
+                            </div>
+                            <div className="border rounded p-2 text-center cursor-pointer hover:bg-gray-50" onClick={() => initiatePayment('luxury')}>
+                              <div className="font-semibold">Luxury - $299.99</div>
+                              <div className="text-gray-600">Exclusive pieces</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t pt-4">
                       <div className="flex justify-between items-center mb-4">
-                        <span className="font-semibold">Order Total:</span>
+                        <span className="font-semibold">Cart Total:</span>
                         <span className="text-xl font-bold text-emerald-600">
                           ${(getTotalPrice() - getDiscountAmount()).toFixed(2)}
                         </span>
@@ -1103,11 +1130,11 @@ const StoreContent = () => {
                         className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-4 rounded-lg font-semibold hover:from-emerald-700 hover:to-emerald-800 transition-all flex items-center justify-center space-x-2"
                       >
                         <CreditCard className="h-5 w-5" />
-                        <span>Complete Secure Payment</span>
+                        <span>Proceed with Premium Package ($99.99)</span>
                       </button>
                       
                       <p className="text-xs text-gray-500 text-center mt-2">
-                        Payment gateway will be configured by admin
+                        You will be redirected to Stripe for secure payment
                       </p>
                     </div>
                   </form>
