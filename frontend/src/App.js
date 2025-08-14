@@ -370,6 +370,7 @@ function App() {
       <Routes>
         <Route path="/" element={<ParentCompany />} />
         <Route path="/store" element={<Store />} />
+        <Route path="/admin" element={<AdminDashboard />} />
       </Routes>
     </Router>
   );
