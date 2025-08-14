@@ -312,6 +312,9 @@ class TrulyRuralAPITester:
         self.test_admin_endpoints()
         self.test_product_management()
         self.test_payment_gateway_config()
+        
+        # Advanced D2C features tests
+        self.test_advanced_features()
 
         # Print summary
         print("\n" + "=" * 60)
