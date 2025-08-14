@@ -94,11 +94,13 @@ const AdminDashboard = () => {
   const sidebarItems = [
     { id: 'dashboard', name: 'Dashboard', icon: BarChart3 },
     { id: 'analytics', name: 'Analytics', icon: Activity },
+    { id: 'content', name: 'Content Manager', icon: FileText },
+    { id: 'users', name: 'User Management', icon: Users },
     { id: 'orders', name: 'Orders', icon: ShoppingCart },
     { id: 'products', name: 'Products', icon: Package },
     { id: 'customers', name: 'Customers', icon: Users },
     { id: 'payments', name: 'Payments', icon: CreditCard },
-    { id: 'website', name: 'Website', icon: Globe },
+    { id: 'websites', name: 'Websites', icon: Globe },
     { id: 'settings', name: 'Settings', icon: Settings }
   ];
 
