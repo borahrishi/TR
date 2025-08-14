@@ -562,14 +562,7 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {activeTab === 'settings' && (
-            <div>
-              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">System Settings</h3>
-                <p className="text-gray-500">System configuration options coming soon...</p>
-              </div>
-            </div>
-          )}
+          {activeTab === 'settings' && <AdminSettings />}
         </div>
       </div>
     </div>
