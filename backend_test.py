@@ -368,99 +368,296 @@ class TrulyRuralAPITester:
         
         print("   ✅ Error handling tests completed")
 
-    def test_advanced_features(self):
-        """Test advanced D2C features claimed by main agent"""
-        print("\n🚀 Testing Advanced D2C Features...")
+    def test_analytics_endpoints(self):
+        """Test comprehensive analytics and production-ready systems"""
+        print("\n📊 Testing Analytics Endpoints...")
         
-        # Test Reviews System
-        review_data = {
-            "product_id": "test-product-1",
-            "rating": 5,
-            "title": "Amazing product!",
-            "content": "This is a fantastic handcrafted item with excellent quality.",
-            "images": []
+        # Test analytics summary
+        success, summary_data = self.run_test("Get Analytics Summary", "GET", "api/analytics/summary", 200)
+        if success and summary_data:
+            data = summary_data.get("data", {})
+            expected_fields = ["period_days", "unique_users", "total_sessions", "total_page_views", "conversion_rate"]
+            for field in expected_fields:
+                if field in data:
+                    self.log_test(f"Analytics summary contains {field}", True)
+                else:
+                    self.log_test(f"Analytics summary contains {field}", False, f"Missing field: {field}")
+        
+        # Test analytics summary with custom days
+        self.run_test("Get Analytics Summary (30 days)", "GET", "api/analytics/summary?days=30", 200)
+        
+        # Test analytics events
+        success, events_data = self.run_test("Get Analytics Events", "GET", "api/analytics/events", 200)
+        if success and events_data:
+            if "data" in events_data and "count" in events_data:
+                self.log_test("Analytics events response structure", True)
+            else:
+                self.log_test("Analytics events response structure", False, "Missing data or count fields")
+        
+        # Test analytics events with filters
+        self.run_test("Get Analytics Events (filtered)", "GET", "api/analytics/events?event_type=contact_form_submitted&days=7&limit=50", 200)
+        
+        # Test business metrics
+        success, metrics_data = self.run_test("Get Business Metrics", "GET", "api/analytics/metrics", 200)
+        if success and metrics_data:
+            if "data" in metrics_data and "count" in metrics_data:
+                self.log_test("Business metrics response structure", True)
+            else:
+                self.log_test("Business metrics response structure", False, "Missing data or count fields")
+        
+        # Test business metrics with filters
+        self.run_test("Get Business Metrics (filtered)", "GET", "api/analytics/metrics?metric_name=contact_form_submission&days=7", 200)
+        
+        # Test system health
+        success, health_data = self.run_test("Get System Health", "GET", "api/analytics/system-health", 200)
+        if success and health_data:
+            expected_fields = ["status", "error_rate", "database_status", "timestamp"]
+            for field in expected_fields:
+                if field in health_data:
+                    self.log_test(f"System health contains {field}", True)
+                else:
+                    self.log_test(f"System health contains {field}", False, f"Missing field: {field}")
+        
+        # Test custom event tracking
+        event_data = {
+            "event_type": "custom_test_event",
+            "properties": {
+                "test_property": "test_value",
+                "timestamp": datetime.now().isoformat()
+            },
+            "user_id": "test_user_123"
         }
-        self.run_test("Create Product Review", "POST", "api/reviews", 200, review_data)
-        self.run_test("Get Product Reviews", "GET", "api/products/test-product-1/reviews", 200)
+        self.run_test("Track Custom Event", "POST", "api/analytics/track-event", 200, event_data)
         
-        # Test Shipping Integration
-        shipping_request = {
-            "items": [
-                {
-                    "name": "Test Product",
-                    "quantity": 1,
-                    "weight": 2.0,
-                    "price": 99.99,
-                    "sku": "TEST-001"
-                }
-            ],
-            "destination_address": {
-                "name": "Test Customer",
-                "street": "123 Test St",
-                "city": "Test City",
-                "state": "NY",
-                "zip": "10001",
-                "country": "US"
-            }
+        return success
+
+    def test_api_documentation(self):
+        """Test API documentation endpoints"""
+        print("\n📚 Testing API Documentation...")
+        
+        # Test Swagger/OpenAPI documentation
+        success, docs_response = self.run_test("Get Swagger Documentation", "GET", "api/docs", 200)
+        if success:
+            # Check if it's HTML content (Swagger UI)
+            if isinstance(docs_response, str) and "swagger" in docs_response.lower():
+                self.log_test("Swagger UI content", True)
+            else:
+                self.log_test("Swagger UI content", False, "Response doesn't appear to be Swagger UI")
+        
+        # Test ReDoc documentation
+        success, redoc_response = self.run_test("Get ReDoc Documentation", "GET", "api/redoc", 200)
+        if success:
+            # Check if it's HTML content (ReDoc)
+            if isinstance(redoc_response, str) and "redoc" in redoc_response.lower():
+                self.log_test("ReDoc UI content", True)
+            else:
+                self.log_test("ReDoc UI content", False, "Response doesn't appear to be ReDoc UI")
+        
+        # Test OpenAPI schema
+        success, openapi_data = self.run_test("Get OpenAPI Schema", "GET", "api/openapi.json", 200)
+        if success and openapi_data:
+            # Verify OpenAPI schema structure
+            expected_fields = ["openapi", "info", "paths", "components"]
+            for field in expected_fields:
+                if field in openapi_data:
+                    self.log_test(f"OpenAPI schema contains {field}", True)
+                else:
+                    self.log_test(f"OpenAPI schema contains {field}", False, f"Missing field: {field}")
+            
+            # Check if analytics endpoints are documented
+            paths = openapi_data.get("paths", {})
+            analytics_endpoints = ["/api/analytics/summary", "/api/analytics/events", "/api/analytics/metrics"]
+            for endpoint in analytics_endpoints:
+                if endpoint in paths:
+                    self.log_test(f"Analytics endpoint {endpoint} documented", True)
+                else:
+                    self.log_test(f"Analytics endpoint {endpoint} documented", False, f"Endpoint not found in OpenAPI schema")
+        
+        return success
+
+    def test_enhanced_contact_newsletter(self):
+        """Test enhanced contact and newsletter with analytics tracking"""
+        print("\n📧 Testing Enhanced Contact/Newsletter with Analytics...")
+        
+        # Test contact form with analytics tracking
+        contact_data = {
+            "name": "Analytics Test User",
+            "email": "analytics.test@example.com",
+            "subject": "Testing Analytics Integration",
+            "message": "This contact form submission should be tracked in analytics."
         }
-        self.run_test("Calculate Shipping Rates", "POST", "api/shipping/calculate", 200, shipping_request)
         
-        # Test Analytics
-        self.run_test("Get Analytics Overview", "GET", "api/admin/analytics/overview", 200)
-        self.run_test("Get Product Analytics", "GET", "api/admin/analytics/products", 200)
+        success, contact_response = self.run_test("Submit Contact Form (Analytics)", "POST", "api/contact", 200, contact_data)
+        if success and contact_response:
+            if "message" in contact_response and "id" in contact_response:
+                self.log_test("Contact form response structure", True)
+                print(f"   ✅ Contact inquiry ID: {contact_response.get('id')}")
+            else:
+                self.log_test("Contact form response structure", False, "Missing message or id fields")
         
-        # Test Support System
-        support_ticket = {
-            "email": "customer@example.com",
-            "name": "Test Customer",
-            "subject": "Need help with order",
-            "message": "I have a question about my recent order.",
-            "category": "order",
-            "priority": "medium"
+        # Test newsletter subscription with analytics tracking
+        newsletter_data = {
+            "email": f"analytics.newsletter.{datetime.now().strftime('%H%M%S')}@example.com"
         }
-        self.run_test("Create Support Ticket", "POST", "api/support/tickets", 200, support_ticket)
-        self.run_test("Get Support Tickets (Admin)", "GET", "api/admin/support/tickets", 200)
         
-        # Test Coupon System
-        coupon_data = {
-            "code": "TEST10",
-            "name": "Test Discount",
-            "discount_type": "percentage",
-            "discount_value": 10,
-            "minimum_amount": 50,
-            "valid_from": "2024-01-01T00:00:00Z",
-            "valid_until": "2024-12-31T23:59:59Z"
+        success, newsletter_response = self.run_test("Newsletter Subscription (Analytics)", "POST", "api/newsletter/subscribe", 200, newsletter_data)
+        if success and newsletter_response:
+            if "message" in newsletter_response and "id" in newsletter_response:
+                self.log_test("Newsletter subscription response structure", True)
+                print(f"   ✅ Newsletter subscription ID: {newsletter_response.get('id')}")
+            else:
+                self.log_test("Newsletter subscription response structure", False, "Missing message or id fields")
+        
+        # Test duplicate newsletter subscription
+        duplicate_success, duplicate_response = self.run_test("Duplicate Newsletter Subscription", "POST", "api/newsletter/subscribe", 200, newsletter_data)
+        if duplicate_success and duplicate_response:
+            if "already subscribed" in duplicate_response.get("message", "").lower():
+                self.log_test("Duplicate subscription handling", True)
+            else:
+                self.log_test("Duplicate subscription handling", False, "Should handle duplicate subscriptions")
+        
+        return success
+
+    def test_system_health_performance(self):
+        """Test system health and performance monitoring"""
+        print("\n🔍 Testing System Health and Performance...")
+        
+        # Test health check endpoint
+        success, health_data = self.run_test("Health Check", "GET", "api/health", 200)
+        if success and health_data:
+            expected_fields = ["status", "service", "version"]
+            for field in expected_fields:
+                if field in health_data:
+                    self.log_test(f"Health check contains {field}", True)
+                else:
+                    self.log_test(f"Health check contains {field}", False, f"Missing field: {field}")
+        
+        # Test rate limiting (make multiple requests quickly)
+        print("   🚦 Testing rate limiting...")
+        rate_limit_success_count = 0
+        rate_limit_blocked_count = 0
+        
+        # Make 10 quick requests to test rate limiting
+        for i in range(10):
+            try:
+                url = f"{self.base_url}/api/health"
+                response = requests.get(url, timeout=5)
+                if response.status_code == 200:
+                    rate_limit_success_count += 1
+                elif response.status_code == 429:
+                    rate_limit_blocked_count += 1
+            except:
+                pass
+        
+        if rate_limit_success_count > 0:
+            self.log_test("Rate limiting allows requests", True)
+            print(f"   ✅ {rate_limit_success_count} requests succeeded")
+        else:
+            self.log_test("Rate limiting allows requests", False, "No requests succeeded")
+        
+        if rate_limit_blocked_count > 0:
+            self.log_test("Rate limiting blocks excess requests", True)
+            print(f"   ✅ {rate_limit_blocked_count} requests were rate limited")
+        else:
+            print("   ℹ️ No rate limiting detected (may be configured for higher limits)")
+        
+        # Test middleware by checking response headers
+        try:
+            url = f"{self.base_url}/api/health"
+            response = requests.get(url, timeout=10)
+            
+            # Check for security headers
+            security_headers = [
+                "x-content-type-options",
+                "x-frame-options", 
+                "x-xss-protection",
+                "strict-transport-security"
+            ]
+            
+            headers_found = 0
+            for header in security_headers:
+                if header in response.headers:
+                    headers_found += 1
+            
+            if headers_found > 0:
+                self.log_test("Security headers present", True)
+                print(f"   ✅ Found {headers_found}/{len(security_headers)} security headers")
+            else:
+                self.log_test("Security headers present", False, "No security headers found")
+                
+        except Exception as e:
+            self.log_test("Security headers check", False, f"Error checking headers: {str(e)}")
+        
+        return success
+
+    def test_database_collections_analytics(self):
+        """Test that analytics database collections are working"""
+        print("\n🗄️ Testing Analytics Database Collections...")
+        
+        # Submit some test data to generate analytics events
+        contact_data = {
+            "name": "DB Analytics Test",
+            "email": "db.analytics@example.com",
+            "subject": "Database Analytics Test",
+            "message": "Testing analytics database collections."
         }
-        self.run_test("Create Coupon (Admin)", "POST", "api/admin/coupons", 200, coupon_data)
         
-        validate_coupon = {
-            "code": "TEST10",
-            "order_total": 100
+        # Submit contact form to generate analytics events
+        contact_success, _ = self.run_test("Contact Form (Analytics DB Test)", "POST", "api/contact", 200, contact_data)
+        
+        # Submit newsletter to generate analytics events
+        newsletter_data = {
+            "email": f"db.analytics.{datetime.now().strftime('%H%M%S')}@example.com"
         }
-        self.run_test("Validate Coupon", "POST", "api/coupons/validate", 200, validate_coupon)
+        newsletter_success, _ = self.run_test("Newsletter (Analytics DB Test)", "POST", "api/newsletter/subscribe", 200, newsletter_data)
         
-        # Test Inventory Management
-        self.run_test("Get Inventory Alerts", "GET", "api/admin/inventory/alerts", 200)
+        # Wait a moment for analytics to be processed
+        import time
+        time.sleep(2)
         
-        # Test Return System
-        return_request = {
-            "order_id": "test-order-1",
-            "user_id": "test-user-1",
-            "items": [{"product_id": "test-product-1", "quantity": 1}],
-            "reason": "Product damaged",
-            "refund_amount": 99.99
-        }
-        self.run_test("Create Return Request", "POST", "api/returns", 200, return_request)
+        # Check if analytics events were created
+        events_success, events_data = self.run_test("Get Analytics Events (DB Verification)", "GET", "api/analytics/events?limit=10", 200)
+        if events_success and events_data:
+            events = events_data.get("data", [])
+            if events and len(events) > 0:
+                self.log_test("analytics_events collection working", True)
+                print(f"   ✅ Found {len(events)} analytics events in database")
+                
+                # Check for specific event types
+                event_types = [event.get("event_type") for event in events]
+                if "contact_form_submitted" in event_types:
+                    self.log_test("Contact form analytics event tracked", True)
+                if "newsletter_subscribed" in event_types:
+                    self.log_test("Newsletter analytics event tracked", True)
+            else:
+                self.log_test("analytics_events collection working", False, "No analytics events found")
         
-        # Test Email Automation
-        email_data = {
-            "email": "test@example.com",
-            "name": "Test User"
-        }
-        self.run_test("Send Welcome Email", "POST", "api/admin/email/send-welcome", 200, email_data)
+        # Check business metrics
+        metrics_success, metrics_data = self.run_test("Get Business Metrics (DB Verification)", "GET", "api/analytics/metrics?limit=10", 200)
+        if metrics_success and metrics_data:
+            metrics = metrics_data.get("data", [])
+            if metrics and len(metrics) > 0:
+                self.log_test("business_metrics collection working", True)
+                print(f"   ✅ Found {len(metrics)} business metrics in database")
+            else:
+                self.log_test("business_metrics collection working", False, "No business metrics found")
         
-        # Test Order Tracking
-        self.run_test("Get Order Tracking", "GET", "api/orders/test-order-1/tracking", 200)
+        # Check system metrics (these are generated by middleware)
+        # We can't directly verify system_metrics without making requests that generate them
+        # But the system health endpoint should show if they're working
+        health_success, health_data = self.run_test("System Health (Metrics Verification)", "GET", "api/analytics/system-health", 200)
+        if health_success and health_data:
+            if "total_requests_last_hour" in health_data:
+                requests_count = health_data.get("total_requests_last_hour", 0)
+                if requests_count > 0:
+                    self.log_test("system_metrics collection working", True)
+                    print(f"   ✅ Found {requests_count} system metrics in last hour")
+                else:
+                    print("   ℹ️ No system metrics in last hour (may be expected for new deployment)")
+            else:
+                self.log_test("system_metrics collection working", False, "System health doesn't show metrics data")
+        
+        return contact_success and newsletter_success
 
     def run_all_tests(self):
         """Run all API tests"""
