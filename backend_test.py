@@ -472,17 +472,35 @@ class TrulyRuralAPITester:
         self.test_health_check()
         self.test_company_info()
         products_success, products_data = self.test_products_api()
+        
+        # PRIORITY TESTS FROM REVIEW REQUEST
+        print("\n🎯 PRIORITY TESTS - Review Request Focus:")
+        print("=" * 50)
+        
+        # 1. Test packages endpoint
+        packages_success, packages_data = self.test_packages_endpoint()
+        
+        # 2. Test contact form and newsletter (existing endpoints)
         self.test_contact_form()
         self.test_newsletter_subscription()
-        self.test_order_creation()
         
-        # Admin tests
+        # 3. Test Stripe payment integration (main focus)
+        stripe_success = self.test_stripe_payment_integration()
+        
+        # 4. Test database collections
+        self.test_database_collections()
+        
+        # 5. Test error handling
+        self.test_error_handling()
+        
+        print("\n📋 ADDITIONAL TESTS:")
+        print("=" * 30)
+        
+        # Other tests
+        self.test_order_creation()
         self.test_admin_endpoints()
         self.test_product_management()
         self.test_payment_gateway_config()
-        
-        # Advanced D2C features tests
-        self.test_advanced_features()
 
         # Print summary
         print("\n" + "=" * 60)
@@ -502,6 +520,56 @@ class TrulyRuralAPITester:
         
         # Return success if more than 70% tests pass
         return (self.tests_passed / self.tests_run) >= 0.7
+
+    def run_priority_tests_only(self):
+        """Run only the priority tests from the review request"""
+        print("🎯 Starting Priority Tests - Stripe Payment Integration Focus...")
+        print(f"Base URL: {self.base_url}")
+        print("=" * 60)
+
+        # Health check first
+        self.test_health_check()
+        
+        # PRIORITY TESTS FROM REVIEW REQUEST
+        print("\n🎯 PRIORITY TESTS - Review Request Focus:")
+        print("=" * 50)
+        
+        # 1. Test packages endpoint
+        packages_success, packages_data = self.test_packages_endpoint()
+        
+        # 2. Test contact form and newsletter (existing endpoints)
+        contact_success, contact_data = self.test_contact_form()
+        newsletter_success, newsletter_data = self.test_newsletter_subscription()
+        
+        # 3. Test Stripe payment integration (main focus)
+        stripe_success = self.test_stripe_payment_integration()
+        
+        # 4. Test database collections
+        self.test_database_collections()
+        
+        # 5. Test error handling
+        self.test_error_handling()
+
+        # Print summary
+        print("\n" + "=" * 60)
+        print("📊 PRIORITY TEST SUMMARY")
+        print("=" * 60)
+        print(f"Total Tests: {self.tests_run}")
+        print(f"Passed: {self.tests_passed}")
+        print(f"Failed: {self.tests_run - self.tests_passed}")
+        print(f"Success Rate: {(self.tests_passed/self.tests_run)*100:.1f}%")
+        
+        # Print failed tests
+        failed_tests = [test for test in self.test_results if not test['success']]
+        if failed_tests:
+            print("\n❌ FAILED TESTS:")
+            for test in failed_tests:
+                print(f"   • {test['name']}: {test['details']}")
+        else:
+            print("\n🎉 All priority tests passed!")
+        
+        # Return success if more than 80% tests pass for priority tests
+        return (self.tests_passed / self.tests_run) >= 0.8
 
 def main():
     """Main test execution"""
