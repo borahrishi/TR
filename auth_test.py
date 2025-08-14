@@ -3,7 +3,7 @@ import sys
 from datetime import datetime
 
 class AuthAPITester:
-    def __init__(self, base_url="https://fe45f5b3-bb91-4d3e-906c-50dd6745f86e.preview.emergentagent.com"):
+    def __init__(self, base_url="https://ethical-fashion-hub.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0
