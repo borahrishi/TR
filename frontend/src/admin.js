@@ -11,6 +11,56 @@ import {
   FileText, Building, Shield, Zap, UserPlus, Layout, Palette
 } from 'lucide-react';
 
+// Website Management Content
+const WebsiteContent = () => (
+  <div>
+    <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">Website Management</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="border border-gray-200 rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="font-medium">Truly Rural (Main Site)</h4>
+            <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Active</span>
+          </div>
+          <p className="text-sm text-gray-600 mb-3">Parent company website</p>
+          <div className="flex space-x-2">
+            <button className="flex-1 bg-emerald-600 text-white py-2 px-3 rounded text-sm hover:bg-emerald-700">
+              Edit Content
+            </button>
+            <button className="px-3 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50">
+              <Eye className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        
+        <div className="border border-gray-200 rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="font-medium">Heritage Craft Co.</h4>
+            <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Active</span>
+          </div>
+          <p className="text-sm text-gray-600 mb-3">D2C e-commerce store</p>
+          <div className="flex space-x-2">
+            <button className="flex-1 bg-emerald-600 text-white py-2 px-3 rounded text-sm hover:bg-emerald-700">
+              Edit Content
+            </button>
+            <button className="px-3 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50">
+              <Eye className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        
+        <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 flex flex-col items-center justify-center">
+          <Plus className="h-8 w-8 text-gray-400 mb-2" />
+          <p className="text-sm text-gray-600 mb-3">Add New Website</p>
+          <button className="bg-gray-100 text-gray-700 py-2 px-4 rounded text-sm hover:bg-gray-200">
+            Create Website
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
 const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
