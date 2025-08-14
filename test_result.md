@@ -131,6 +131,9 @@ backend:
         - working: true
           agent: "main"
           comment: "Newsletter endpoint already exists at /api/newsletter/subscribe"
+        - working: true
+          agent: "testing"
+          comment: "VERIFIED: Newsletter subscription endpoint working perfectly. Successfully tested subscription and database storage in newsletter collection. Found 10+ subscribers in database confirming proper persistence and duplicate email handling."
   
   - task: "Stripe payment integration"
     implemented: true
