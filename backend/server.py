@@ -572,6 +572,231 @@ async def get_orders():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch orders: {str(e)}")
 
+# Stripe Payment Integration Endpoints
+
+@app.post("/api/payments/v1/checkout/session")
+async def create_checkout_session(request: CheckoutRequest, http_request: Request):
+    """Create a Stripe checkout session for a fixed package"""
+    try:
+        # Validate package exists
+        if request.package_id not in FIXED_PACKAGES:
+            raise HTTPException(status_code=400, detail="Invalid package ID")
+        
+        # Get package details from server-side definition only
+        package = FIXED_PACKAGES[request.package_id]
+        amount = package["amount"]
+        
+        # Get Stripe API key from environment
+        stripe_api_key = os.getenv("STRIPE_API_KEY")
+        if not stripe_api_key:
+            raise HTTPException(status_code=500, detail="Stripe API key not configured")
+        
+        # Initialize Stripe checkout
+        host_url = str(http_request.base_url)
+        webhook_url = f"{host_url}api/webhook/stripe"
+        stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url=webhook_url)
+        
+        # Build URLs from provided origin
+        success_url = f"{request.origin_url}/store?payment=success&session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{request.origin_url}/store?payment=cancelled"
+        
+        # Prepare metadata
+        metadata = {
+            "package_id": request.package_id,
+            "package_name": package["name"],
+            "user_id": request.user_id or "",
+            "customer_email": request.customer_email or "",
+            **request.metadata
+        }
+        
+        # Create checkout session
+        checkout_request = CheckoutSessionRequest(
+            amount=amount,
+            currency="usd",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata=metadata
+        )
+        
+        session = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Create payment transaction record
+        db = await get_database()
+        payment_transaction = PaymentTransaction(
+            session_id=session.session_id,
+            user_id=request.user_id,
+            customer_email=request.customer_email,
+            amount=amount,
+            currency="usd",
+            metadata=metadata,
+            payment_status="pending",
+            status="initiated"
+        )
+        
+        transaction_dict = payment_transaction.model_dump()
+        await db.payment_transactions.insert_one(transaction_dict)
+        
+        return {
+            "url": session.url,
+            "session_id": session.session_id,
+            "package": package
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error creating checkout session: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to create checkout session: {str(e)}")
+
+@app.get("/api/payments/v1/checkout/status/{session_id}")
+async def get_checkout_status(session_id: str):
+    """Get checkout session status and update database"""
+    try:
+        # Get Stripe API key from environment
+        stripe_api_key = os.getenv("STRIPE_API_KEY")
+        if not stripe_api_key:
+            raise HTTPException(status_code=500, detail="Stripe API key not configured")
+        
+        # Initialize Stripe checkout (webhook URL not needed for status check)
+        stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url="")
+        
+        # Get status from Stripe
+        checkout_status = await stripe_checkout.get_checkout_status(session_id)
+        
+        print(f"Stripe status for {session_id}: {checkout_status.payment_status}")
+        
+        # Update database record
+        db = await get_database()
+        
+        # Check if transaction already processed to prevent double processing
+        existing_transaction = await db.payment_transactions.find_one({
+            "session_id": session_id,
+            "payment_status": "paid"
+        })
+        
+        if existing_transaction and checkout_status.payment_status == "paid":
+            # Already processed, return existing status
+            return {
+                "status": checkout_status.status,
+                "payment_status": checkout_status.payment_status,
+                "amount_total": checkout_status.amount_total,
+                "currency": checkout_status.currency,
+                "metadata": checkout_status.metadata,
+                "already_processed": True
+            }
+        
+        # Update transaction record
+        update_data = {
+            "payment_status": checkout_status.payment_status,
+            "status": checkout_status.status,
+            "updated_at": datetime.now(timezone.utc)
+        }
+        
+        result = await db.payment_transactions.update_one(
+            {"session_id": session_id},
+            {"$set": update_data}
+        )
+        
+        # If payment is successful and this is the first time we're processing it
+        if checkout_status.payment_status == "paid" and not existing_transaction:
+            # Here you can add additional business logic like:
+            # - Update user account
+            # - Send confirmation email
+            # - Create order record
+            # - Update inventory
+            print(f"Payment successful for session {session_id} - implementing business logic")
+            
+            # Example: Create order from successful payment
+            try:
+                metadata = checkout_status.metadata
+                if metadata.get("user_id"):
+                    # Create order record
+                    order = Order(
+                        user_id=metadata.get("user_id"),
+                        customer_email=metadata.get("customer_email", ""),
+                        customer_name="Customer",  # You'd get this from user data
+                        customer_address="TBD",  # You'd collect this in checkout
+                        items=[{
+                            "package_id": metadata.get("package_id"),
+                            "package_name": metadata.get("package_name"),
+                            "price": float(checkout_status.amount_total) / 100,  # Convert cents to dollars
+                            "quantity": 1
+                        }],
+                        total_amount=float(checkout_status.amount_total) / 100,
+                        payment_status="paid",
+                        status="confirmed"
+                    )
+                    
+                    order_dict = order.model_dump()
+                    await db.orders.insert_one(order_dict)
+                    print(f"Order created for payment session {session_id}")
+                    
+            except Exception as e:
+                print(f"Error creating order for session {session_id}: {e}")
+        
+        return {
+            "status": checkout_status.status,
+            "payment_status": checkout_status.payment_status,
+            "amount_total": checkout_status.amount_total,
+            "currency": checkout_status.currency,
+            "metadata": checkout_status.metadata
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error checking payment status: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to check payment status: {str(e)}")
+
+@app.post("/api/webhook/stripe")
+async def stripe_webhook(request: Request):
+    """Handle Stripe webhooks"""
+    try:
+        # Get Stripe API key from environment
+        stripe_api_key = os.getenv("STRIPE_API_KEY")
+        if not stripe_api_key:
+            raise HTTPException(status_code=500, detail="Stripe API key not configured")
+        
+        # Get request body and signature
+        body = await request.body()
+        signature = request.headers.get("Stripe-Signature")
+        
+        if not signature:
+            raise HTTPException(status_code=400, detail="Missing Stripe signature")
+        
+        # Initialize Stripe checkout
+        stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url="")
+        
+        # Handle webhook
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        print(f"Webhook received: {webhook_response.event_type} for session {webhook_response.session_id}")
+        
+        # Update database based on webhook event
+        if webhook_response.session_id:
+            db = await get_database()
+            
+            update_data = {
+                "payment_status": webhook_response.payment_status,
+                "updated_at": datetime.now(timezone.utc)
+            }
+            
+            await db.payment_transactions.update_one(
+                {"session_id": webhook_response.session_id},
+                {"$set": update_data}
+            )
+        
+        return {"received": True}
+        
+    except Exception as e:
+        print(f"Error handling webhook: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to handle webhook: {str(e)}")
+
+@app.get("/api/packages")
+async def get_packages():
+    """Get available payment packages"""
+    return {"packages": FIXED_PACKAGES}
+
 # Payment gateway management endpoints
 @app.get("/api/admin/payment-gateways")
 async def get_payment_gateways():
