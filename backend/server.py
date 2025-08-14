@@ -8,6 +8,10 @@ from datetime import datetime, timezone
 import uuid
 from motor.motor_asyncio import AsyncIOMotorClient
 import asyncio
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Stripe integration imports
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
