@@ -314,6 +314,15 @@ async def initialize_default_data():
 async def startup_event():
     await connect_to_mongo()
     await analytics_service.initialize()
+    
+    # Initialize admin systems
+    db = await get_database()
+    await admin_core_service.initialize(db)
+    await content_manager_service.initialize(db)
+    
+    # Setup default websites and settings
+    await admin_core_service.setup_default_websites()
+    await admin_core_service.setup_default_settings()
 
 @app.on_event("shutdown")
 async def shutdown_event():
