@@ -6,8 +6,10 @@ import {
   Gift, Zap, Award, Clock, Users, MessageCircle, Camera, Play,
   ShieldCheck, Sparkles, Target, TrendingUp, Volume2, VolumeX
 } from 'lucide-react';
+import { AuthProvider, useAuth, LoginModal, UserAccountDropdown } from './components/AuthSystem';
+import { UserProfile } from './components/UserProfile';
 
-const Store = () => {
+const StoreContent = () => {
   // State Management
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
