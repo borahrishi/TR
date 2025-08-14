@@ -171,7 +171,7 @@ class AnalyticsService:
     async def get_analytics_summary(self, days: int = 7) -> Dict[str, Any]:
         """Get analytics summary for the dashboard"""
         try:
-            if not self.database:
+            if self.database is None:
                 return {}
             
             from_date = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
