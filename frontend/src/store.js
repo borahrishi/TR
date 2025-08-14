@@ -416,16 +416,8 @@ const StoreContent = () => {
   };
 
   const completeOrder = () => {
-    setOrderComplete(true);
-    const totalPoints = Math.floor(getTotalPrice() * 0.1);
-    if (isAuthenticated && updateUser) {
-      updateUser({ points: currentUser.points + totalPoints });
-    }
-    setCart([]);
-    setTimeout(() => {
-      setShowCheckout(false);
-      setOrderComplete(false);
-    }, 3000);
+    // Start payment process instead of immediately completing
+    initiatePayment('premium'); // Using premium package as default
   };
 
   return (
