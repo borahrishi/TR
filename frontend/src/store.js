@@ -850,7 +850,7 @@ const StoreContent = () => {
                     <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium text-yellow-800">
-                          {user.tier} Member Discount
+                          {currentUser.tier} Member Discount
                         </span>
                         <span className="text-sm font-bold text-yellow-800">
                           -${getDiscountAmount().toFixed(2)}
