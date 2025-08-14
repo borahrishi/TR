@@ -264,7 +264,7 @@ class TrulyRuralAPITester:
         # Test with invalid package ID
         invalid_checkout_data = {
             "package_id": "invalid_package",
-            "origin_url": "https://ethical-fashion-hub.preview.emergentagent.com"
+            "origin_url": "https://8803eb76-c3b7-472f-acf0-5bd027a8956d.preview.emergentagent.com"
         }
         
         # This should return 400 error
