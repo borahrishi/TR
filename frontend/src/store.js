@@ -31,7 +31,10 @@ const StoreContent = () => {
   const [showUserProfile, setShowUserProfile] = useState(false);
 
   // Auth context
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, updateUser } = useAuth();
+
+  // Use default user data if not authenticated
+  const currentUser = user || { points: 0, tier: 'Bronze', email: '', name: 'Guest' };
 
   // Sample Data - Premium Products
   const categories = [
