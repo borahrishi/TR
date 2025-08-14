@@ -143,7 +143,7 @@ class AnalyticsService:
     
     async def flush_events(self):
         """Flush events buffer to database"""
-        if not self.events_buffer or not self.database:
+        if not self.events_buffer or self.database is None:
             return
             
         try:
