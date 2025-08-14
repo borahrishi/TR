@@ -267,6 +267,8 @@ const AdminDashboard = () => {
           )}
 
           {activeTab === 'analytics' && <AnalyticsDashboard />}
+          {activeTab === 'content' && <ContentManager />}
+          {activeTab === 'users' && <AdminUserManagement />}
 
           {activeTab === 'orders' && (
             <div>
