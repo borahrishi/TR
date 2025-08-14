@@ -500,7 +500,7 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {activeTab === 'website' && (
+          {activeTab === 'websites' && (
             <div>
               <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Website Management</h3>
