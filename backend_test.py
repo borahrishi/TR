@@ -200,6 +200,174 @@ class TrulyRuralAPITester:
         
         self.run_test("Configure Payment Gateway (Admin)", "POST", "api/admin/payment-gateways", 200, gateway_config)
 
+    def test_packages_endpoint(self):
+        """Test packages endpoint for payment packages"""
+        print("\n📦 Testing Packages Endpoint...")
+        
+        success, packages_data = self.run_test("Get Payment Packages", "GET", "api/packages", 200)
+        
+        if success and packages_data:
+            # Verify expected packages exist
+            expected_packages = ["starter", "premium", "luxury", "gift"]
+            packages = packages_data.get("packages", {})
+            
+            for package_id in expected_packages:
+                if package_id in packages:
+                    package = packages[package_id]
+                    if "amount" in package and "name" in package and "description" in package:
+                        self.log_test(f"Package {package_id} structure", True)
+                        print(f"   ✅ {package_id}: ${package['amount']} - {package['name']}")
+                    else:
+                        self.log_test(f"Package {package_id} structure", False, "Missing required fields")
+                else:
+                    self.log_test(f"Package {package_id} exists", False, f"Package {package_id} not found")
+        
+        return success, packages_data
+
+    def test_stripe_payment_integration(self):
+        """Test Stripe payment integration endpoints"""
+        print("\n💰 Testing Stripe Payment Integration...")
+        
+        # Test checkout session creation with valid package
+        checkout_data = {
+            "package_id": "starter",
+            "origin_url": "https://ethical-fashion-hub.preview.emergentagent.com",
+            "customer_email": "test.customer@example.com",
+            "metadata": {
+                "test": "true",
+                "source": "automated_test"
+            }
+        }
+        
+        success, session_data = self.run_test("Create Stripe Checkout Session", "POST", "api/payments/v1/checkout/session", 200, checkout_data)
+        
+        if success and session_data:
+            # Verify response structure
+            if "session_id" in session_data and "package" in session_data:
+                self.log_test("Checkout session response structure", True)
+                session_id = session_data["session_id"]
+                print(f"   ✅ Session ID: {session_id}")
+                
+                # Test checkout status endpoint
+                status_success, status_data = self.run_test("Get Checkout Status", "GET", f"api/payments/v1/checkout/status/{session_id}", 200)
+                
+                if status_success and status_data:
+                    if "status" in status_data and "payment_status" in status_data:
+                        self.log_test("Checkout status response structure", True)
+                        print(f"   ✅ Status: {status_data.get('status')}, Payment: {status_data.get('payment_status')}")
+                    else:
+                        self.log_test("Checkout status response structure", False, "Missing status fields")
+                
+            else:
+                self.log_test("Checkout session response structure", False, "Missing session_id or package")
+        
+        # Test with invalid package ID
+        invalid_checkout_data = {
+            "package_id": "invalid_package",
+            "origin_url": "https://ethical-fashion-hub.preview.emergentagent.com"
+        }
+        
+        # This should return 400 error
+        invalid_success, invalid_response = self.run_test("Create Checkout with Invalid Package", "POST", "api/payments/v1/checkout/session", 400, invalid_checkout_data)
+        
+        # Test with missing required fields
+        incomplete_data = {
+            "package_id": "starter"
+            # Missing origin_url
+        }
+        
+        # This should return 422 validation error
+        incomplete_success, incomplete_response = self.run_test("Create Checkout with Missing Fields", "POST", "api/payments/v1/checkout/session", 422, incomplete_data)
+        
+        return success
+
+    def test_database_collections(self):
+        """Test that database collections are working correctly"""
+        print("\n🗄️ Testing Database Collections...")
+        
+        # Test contact_inquiries collection by submitting a contact form
+        contact_data = {
+            "name": "Database Test User",
+            "email": "dbtest@example.com", 
+            "subject": "Database Collection Test",
+            "message": "Testing contact_inquiries collection functionality."
+        }
+        
+        contact_success, contact_response = self.run_test("Contact Form (DB Test)", "POST", "api/contact", 200, contact_data)
+        
+        if contact_success:
+            # Verify admin can retrieve contact inquiries
+            admin_contact_success, admin_contact_data = self.run_test("Get Contact Inquiries (DB Verification)", "GET", "api/admin/contacts", 200)
+            
+            if admin_contact_success and admin_contact_data:
+                contacts = admin_contact_data.get("data", [])
+                if contacts and len(contacts) > 0:
+                    self.log_test("contact_inquiries collection working", True)
+                    print(f"   ✅ Found {len(contacts)} contact inquiries in database")
+                else:
+                    self.log_test("contact_inquiries collection working", False, "No contacts found in database")
+        
+        # Test newsletter collection
+        newsletter_data = {
+            "email": f"dbtest_{datetime.now().strftime('%H%M%S')}@example.com"
+        }
+        
+        newsletter_success, newsletter_response = self.run_test("Newsletter Subscription (DB Test)", "POST", "api/newsletter/subscribe", 200, newsletter_data)
+        
+        if newsletter_success:
+            # Verify admin can retrieve newsletter subscribers
+            admin_newsletter_success, admin_newsletter_data = self.run_test("Get Newsletter Subscribers (DB Verification)", "GET", "api/admin/newsletter", 200)
+            
+            if admin_newsletter_success and admin_newsletter_data:
+                subscribers = admin_newsletter_data.get("data", [])
+                if subscribers and len(subscribers) > 0:
+                    self.log_test("newsletter collection working", True)
+                    print(f"   ✅ Found {len(subscribers)} newsletter subscribers in database")
+                else:
+                    self.log_test("newsletter collection working", False, "No subscribers found in database")
+        
+        # Note: payment_transactions collection will be tested indirectly through Stripe integration test
+        print("   ℹ️ payment_transactions collection tested via Stripe integration")
+
+    def test_error_handling(self):
+        """Test error handling for invalid requests"""
+        print("\n⚠️ Testing Error Handling...")
+        
+        # Test invalid endpoints
+        self.run_test("Invalid Endpoint", "GET", "api/nonexistent", 404)
+        
+        # Test malformed contact form data
+        invalid_contact = {
+            "name": "",  # Empty name
+            "email": "invalid-email",  # Invalid email format
+            "subject": "",  # Empty subject
+            "message": ""  # Empty message
+        }
+        
+        # This might still return 200 depending on validation, but we test the structure
+        malformed_success, malformed_response = self.run_test("Malformed Contact Data", "POST", "api/contact", None, invalid_contact)
+        
+        # Test malformed newsletter data
+        invalid_newsletter = {
+            "email": "not-an-email"
+        }
+        
+        newsletter_error_success, newsletter_error_response = self.run_test("Invalid Newsletter Email", "POST", "api/newsletter/subscribe", None, invalid_newsletter)
+        
+        # Test missing content-type header
+        headers_no_content_type = {}
+        try:
+            url = f"{self.base_url}/api/contact"
+            response = requests.post(url, json={"name": "test"}, headers=headers_no_content_type, timeout=10)
+            if response.status_code in [400, 422, 415]:  # Common error codes for missing content-type
+                self.log_test("Missing Content-Type Header Handling", True)
+            else:
+                self.log_test("Missing Content-Type Header Handling", False, f"Expected error code, got {response.status_code}")
+        except Exception as e:
+            self.log_test("Missing Content-Type Header Handling", False, f"Exception: {str(e)}")
+        
+        print("   ✅ Error handling tests completed")
+
     def test_advanced_features(self):
         """Test advanced D2C features claimed by main agent"""
         print("\n🚀 Testing Advanced D2C Features...")
