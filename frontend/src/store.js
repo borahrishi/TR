@@ -1051,7 +1051,28 @@ const StoreContent = () => {
           </div>
         </div>
       )}
+      {/* Login Modal */}
+      <LoginModal 
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        onSuccess={() => setShowLoginModal(false)}
+      />
+
+      {/* User Profile Modal */}
+      <UserProfile 
+        isOpen={showUserProfile}
+        onClose={() => setShowUserProfile(false)}
+      />
     </div>
+  );
+};
+
+// Main Store component wrapped with AuthProvider
+const Store = () => {
+  return (
+    <AuthProvider>
+      <StoreContent />
+    </AuthProvider>
   );
 };
 
