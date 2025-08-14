@@ -155,7 +155,7 @@ class AnalyticsService:
     async def track_business_metric(self, metric: BusinessMetric):
         """Track a business metric"""
         try:
-            if self.database:
+            if self.database is not None:
                 await self.database.business_metrics.insert_one(metric.model_dump())
         except Exception as e:
             print(f"Error tracking business metric: {e}")
@@ -163,7 +163,7 @@ class AnalyticsService:
     async def track_system_metric(self, metric: SystemMetric):
         """Track a system metric"""
         try:
-            if self.database:
+            if self.database is not None:
                 await self.database.system_metrics.insert_one(metric.model_dump())
         except Exception as e:
             print(f"Error tracking system metric: {e}")
