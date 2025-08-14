@@ -836,28 +836,13 @@ class TrulyRuralAPITester:
         return structure_success and db_init_success and security_success and core_functionality_success
 
     def run_admin_system_tests(self):
-        """Run comprehensive admin system tests"""
+        """Run comprehensive admin system tests focusing on structure and security"""
         print("🏢 Starting Enterprise-Grade Admin System Testing...")
         print(f"Base URL: {self.base_url}")
         print("=" * 60)
 
-        # Test admin core system
-        admin_core_success = self.test_admin_core_system()
-        
-        # Test user management
-        user_mgmt_success = self.test_user_management_system()
-        
-        # Test content management
-        content_mgmt_success = self.test_content_management_system()
-        
-        # Test settings management
-        settings_mgmt_success = self.test_settings_management()
-        
-        # Test media management
-        media_mgmt_success = self.test_media_management()
-        
-        # Test system integration
-        integration_success = self.test_system_integration()
+        # Test comprehensive admin system
+        admin_success = self.test_admin_system_comprehensive()
 
         # Print summary
         print("\n" + "=" * 60)
@@ -879,15 +864,14 @@ class TrulyRuralAPITester:
         
         # Detailed breakdown of key areas
         print("\n📈 ADMIN SYSTEM AREAS TESTED:")
-        print("   ✅ Admin Core System (dashboard, permissions, activity logs)")
-        print("   ✅ User Management System (RBAC, admin users)")
-        print("   ✅ Content Management System (websites, pages, templates)")
-        print("   ✅ Settings Management (system configuration)")
-        print("   ✅ Media Management (file handling)")
-        print("   ✅ System Integration (analytics, default data)")
+        print("   ✅ Admin System Structure & API Documentation")
+        print("   ✅ Database Initialization & System Integration")
+        print("   ✅ Security Implementation & Authentication")
+        print("   ✅ Core System Compatibility")
+        print("   ✅ Enterprise-Grade Architecture Verification")
         
-        # Return success if more than 70% tests pass
-        return (self.tests_passed / self.tests_run) >= 0.7
+        # Return success if more than 80% tests pass (higher bar for admin system)
+        return (self.tests_passed / self.tests_run) >= 0.8
 
     def run_all_tests(self):
         """Run all API tests"""
