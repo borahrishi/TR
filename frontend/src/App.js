@@ -309,6 +309,76 @@ function ParentCompany() {
         </div>
       </section>
 
+      {/* Contact Section */}
+      <section id="contact" className="py-20 bg-emerald-900 text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold mb-4">
+              Get in Touch
+            </h2>
+            <p className="text-xl text-emerald-100 max-w-2xl mx-auto">
+              Have questions about our mission or interested in partnering with us? 
+              We'd love to hear from you.
+            </p>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-12">
+            {/* Contact Form */}
+            <div>
+              <div className="bg-white/10 backdrop-blur rounded-2xl p-8">
+                <h3 className="text-2xl font-bold mb-6">Send us a Message</h3>
+                <ContactForm />
+              </div>
+            </div>
+
+            {/* Contact Info & Newsletter */}
+            <div className="space-y-8">
+              <div className="bg-white/10 backdrop-blur rounded-2xl p-8">
+                <h3 className="text-2xl font-bold mb-6">Contact Information</h3>
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-emerald-600 rounded-full flex items-center justify-center">
+                      📧
+                    </div>
+                    <div>
+                      <p className="font-semibold">Email</p>
+                      <p className="text-emerald-100">hello@trulyrural.com</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-emerald-600 rounded-full flex items-center justify-center">
+                      📞
+                    </div>
+                    <div>
+                      <p className="font-semibold">Phone</p>
+                      <p className="text-emerald-100">+1 (555) 123-4567</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-emerald-600 rounded-full flex items-center justify-center">
+                      📍
+                    </div>
+                    <div>
+                      <p className="font-semibold">Location</p>
+                      <p className="text-emerald-100">New Delhi, India</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white/10 backdrop-blur rounded-2xl p-8">
+                <h3 className="text-2xl font-bold mb-4">Stay Updated</h3>
+                <p className="text-emerald-100 mb-6">
+                  Subscribe to our newsletter for updates on new brands, impact stories, 
+                  and exclusive artisan features.
+                </p>
+                <NewsletterSignup />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="bg-gray-900 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -344,11 +414,12 @@ function ParentCompany() {
             </div>
             
             <div>
-              <h4 className="font-semibold mb-4">Contact</h4>
-              <ul className="space-y-2 text-gray-400">
-                <li>hello@trulyrural.com</li>
-                <li>+1 (555) 123-4567</li>
-                <li>New Delhi, India</li>
+              <h4 className="font-semibold mb-4">Quick Links</h4>
+              <ul className="space-y-2">
+                <li><a href="#contact" className="text-gray-400 hover:text-emerald-400 transition-colors">Contact Us</a></li>
+                <li><a href="/admin" className="text-gray-400 hover:text-emerald-400 transition-colors">Admin Portal</a></li>
+                <li><a href="#about" className="text-gray-400 hover:text-emerald-400 transition-colors">About Us</a></li>
+                <li><a href="#impact" className="text-gray-400 hover:text-emerald-400 transition-colors">Our Impact</a></li>
               </ul>
             </div>
           </div>
