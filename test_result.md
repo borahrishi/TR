@@ -300,10 +300,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Analytics endpoints and tracking system"
-    - "API documentation system"
-    - "System health and performance monitoring"
-    - "Analytics database collections"
+    - "Enterprise-grade admin system"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
