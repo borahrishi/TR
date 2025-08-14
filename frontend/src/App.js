@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import './App.css';
 import Store from './store';
-import { ChevronRight, Heart, Users, Globe, Award, ArrowRight, Menu, X, ShoppingCart, Star, Filter, Search, Plus, Minus, CreditCard, User, Package, Truck } from 'lucide-react';
+import { ChevronRight, Heart, Users, Globe, Award, ArrowRight, Menu, X } from 'lucide-react';
 
 function ParentCompany() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
