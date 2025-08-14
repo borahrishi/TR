@@ -290,7 +290,7 @@ const StoreContent = () => {
 
   const getDiscountAmount = () => {
     const tier = Object.entries(loyaltyTiers).reverse().find(([_, tierData]) => 
-      user.points >= tierData.minPoints
+      currentUser.points >= tierData.minPoints
     );
     return tier ? (getTotalPrice() * tier[1].discount) / 100 : 0;
   };
