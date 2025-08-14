@@ -589,6 +589,241 @@ async def create_payment_gateway(gateway: PaymentGateway):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to configure payment gateway: {str(e)}")
 
+# User Authentication Endpoints
+@app.post("/api/auth/register")
+async def register_user(user_data: UserRegistration):
+    """Register a new user"""
+    try:
+        db = await get_database()
+        
+        # Check if user already exists
+        existing_user = await db.users.find_one({"email": user_data.email})
+        if existing_user:
+            raise HTTPException(status_code=400, detail="User with this email already exists")
+        
+        # Hash password (in production, use proper password hashing)
+        import hashlib
+        password_hash = hashlib.sha256(user_data.password.encode()).hexdigest()
+        
+        # Create user
+        user = User(
+            email=user_data.email,
+            name=user_data.name,
+            password_hash=password_hash,
+            points=100,  # Welcome bonus
+            tier="Bronze"
+        )
+        
+        user_dict = user.model_dump()
+        result = await db.users.insert_one(user_dict)
+        
+        if result.inserted_id:
+            # Remove sensitive data from response
+            user_dict.pop('password_hash', None)
+            user_dict.pop('_id', None)
+            return {"message": "User registered successfully", "user": user_dict}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to register user")
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to register user: {str(e)}")
+
+@app.post("/api/auth/login")
+async def login_user(login_data: UserLogin):
+    """Login user"""
+    try:
+        db = await get_database()
+        
+        # Hash provided password
+        import hashlib
+        password_hash = hashlib.sha256(login_data.password.encode()).hexdigest()
+        
+        # Find user
+        user = await db.users.find_one({
+            "email": login_data.email,
+            "password_hash": password_hash,
+            "is_active": True
+        })
+        
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        
+        # Remove sensitive data
+        user.pop('password_hash', None)
+        user.pop('_id', None)
+        
+        return {"message": "Login successful", "user": user}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to login: {str(e)}")
+
+@app.get("/api/users/{user_id}")
+async def get_user_profile(user_id: str):
+    """Get user profile"""
+    try:
+        db = await get_database()
+        
+        user = await db.users.find_one({"id": user_id, "is_active": True})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Remove sensitive data
+        user.pop('password_hash', None)
+        user.pop('_id', None)
+        
+        return {"user": user}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch user profile: {str(e)}")
+
+@app.put("/api/users/{user_id}")
+async def update_user_profile(user_id: str, user_updates: UserUpdate):
+    """Update user profile"""
+    try:
+        db = await get_database()
+        
+        # Prepare update data
+        update_data = {k: v for k, v in user_updates.model_dump().items() if v is not None}
+        if update_data:
+            update_data["updated_at"] = datetime.now(timezone.utc)
+        
+        result = await db.users.update_one(
+            {"id": user_id, "is_active": True},
+            {"$set": update_data}
+        )
+        
+        if result.modified_count > 0:
+            return {"message": "Profile updated successfully"}
+        else:
+            raise HTTPException(status_code=404, detail="User not found")
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update profile: {str(e)}")
+
+@app.get("/api/users/{user_id}/orders")
+async def get_user_orders(user_id: str):
+    """Get user's order history"""
+    try:
+        db = await get_database()
+        
+        orders_cursor = db.orders.find({"user_id": user_id}).sort("created_at", -1)
+        orders_list = await orders_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents and remove _id
+        formatted_orders = []
+        for order in orders_list:
+            order.pop('_id', None)
+            formatted_orders.append(order)
+        
+        return {"orders": formatted_orders}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch user orders: {str(e)}")
+
+@app.post("/api/users/{user_id}/addresses")
+async def add_user_address(user_id: str, address: Address):
+    """Add a new address for user"""
+    try:
+        db = await get_database()
+        
+        # Set user_id
+        address.user_id = user_id
+        address_dict = address.model_dump()
+        
+        # If this is the default address, unset other defaults
+        if address.is_default:
+            await db.addresses.update_many(
+                {"user_id": user_id},
+                {"$set": {"is_default": False}}
+            )
+        
+        result = await db.addresses.insert_one(address_dict)
+        
+        if result.inserted_id:
+            return {"message": "Address added successfully", "address_id": address.id}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to add address")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to add address: {str(e)}")
+
+@app.get("/api/users/{user_id}/addresses")
+async def get_user_addresses(user_id: str):
+    """Get user's saved addresses"""
+    try:
+        db = await get_database()
+        
+        addresses_cursor = db.addresses.find({"user_id": user_id}).sort("created_at", -1)
+        addresses_list = await addresses_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents and remove _id
+        formatted_addresses = []
+        for address in addresses_list:
+            address.pop('_id', None)
+            formatted_addresses.append(address)
+        
+        return {"addresses": formatted_addresses}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch user addresses: {str(e)}")
+
+@app.put("/api/users/{user_id}/points")
+async def update_user_points(user_id: str, points_data: Dict[str, int]):
+    """Update user loyalty points"""
+    try:
+        db = await get_database()
+        
+        points_to_add = points_data.get("points", 0)
+        
+        # Get current user
+        user = await db.users.find_one({"id": user_id, "is_active": True})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        new_points = user.get("points", 0) + points_to_add
+        
+        # Determine new tier based on points
+        if new_points >= 5000:
+            new_tier = "Platinum"
+        elif new_points >= 2500:
+            new_tier = "Gold"
+        elif new_points >= 1000:
+            new_tier = "Silver"
+        else:
+            new_tier = "Bronze"
+        
+        # Update user
+        result = await db.users.update_one(
+            {"id": user_id},
+            {"$set": {
+                "points": new_points,
+                "tier": new_tier,
+                "updated_at": datetime.now(timezone.utc)
+            }}
+        )
+        
+        if result.modified_count > 0:
+            return {
+                "message": "Points updated successfully",
+                "points": new_points,
+                "tier": new_tier
+            }
+        else:
+            raise HTTPException(status_code=500, detail="Failed to update points")
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update points: {str(e)}")
+
 # Error handlers
 @app.exception_handler(404)
 async def not_found_handler(request, exc):
