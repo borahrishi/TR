@@ -303,6 +303,116 @@ const StoreContent = () => {
   const handleCheckout = () => {
     setShowCart(false);
     setShowCheckout(true);
+    
+    // Check for payment success/failure on page load
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentStatus = urlParams.get('payment');
+    const sessionId = urlParams.get('session_id');
+    
+    if (paymentStatus === 'success' && sessionId) {
+      // Handle successful payment
+      pollPaymentStatus(sessionId);
+    } else if (paymentStatus === 'cancelled') {
+      // Handle cancelled payment
+      addNotification('Payment was cancelled. Your cart is still saved.');
+    }
+  };
+
+  // Function to get URL parameters
+  const getUrlParameter = (name) => {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get(name);
+  };
+
+  // Function to poll payment status
+  const pollPaymentStatus = async (sessionId, attempts = 0) => {
+    const maxAttempts = 5;
+    const pollInterval = 2000; // 2 seconds
+
+    if (attempts >= maxAttempts) {
+      addNotification('Payment status check timed out. Please contact support if needed.');
+      return;
+    }
+
+    try {
+      const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+      const response = await fetch(`${backendUrl}/api/payments/v1/checkout/status/${sessionId}`);
+      
+      if (!response.ok) {
+        throw new Error('Failed to check payment status');
+      }
+
+      const data = await response.json();
+      
+      if (data.payment_status === 'paid') {
+        // Payment successful
+        setOrderComplete(true);
+        const totalPoints = Math.floor(getTotalPrice() * 0.1);
+        if (isAuthenticated && updateUser) {
+          updateUser({ points: currentUser.points + totalPoints });
+        }
+        setCart([]);
+        addNotification('🎉 Payment successful! Thank you for your purchase!');
+        
+        // Clean up URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      } else if (data.status === 'expired') {
+        addNotification('Payment session expired. Please try again.');
+        return;
+      }
+
+      // If payment is still pending, continue polling
+      addNotification('Payment is being processed...');
+      setTimeout(() => pollPaymentStatus(sessionId, attempts + 1), pollInterval);
+    } catch (error) {
+      console.error('Error checking payment status:', error);
+      addNotification('Error checking payment status. Please contact support.');
+    }
+  };
+
+  const initiatePayment = async (packageId = 'premium') => {
+    try {
+      const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
+      const originUrl = window.location.origin;
+      
+      const requestBody = {
+        package_id: packageId,
+        origin_url: originUrl,
+        user_id: isAuthenticated ? currentUser.id : null,
+        customer_email: isAuthenticated ? currentUser.email : null,
+        metadata: {
+          source: 'heritage_craft_store',
+          cart_items: cart.length,
+          cart_total: getTotalPrice()
+        }
+      };
+
+      const response = await fetch(`${backendUrl}/api/payments/v1/checkout/session`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to create checkout session');
+      }
+
+      const data = await response.json();
+      
+      // Redirect to Stripe Checkout
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error('No checkout URL received');
+      }
+    } catch (error) {
+      console.error('Payment error:', error);
+      addNotification(`Payment error: ${error.message}`);
+    }
   };
 
   const completeOrder = () => {
