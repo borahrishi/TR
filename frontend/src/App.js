@@ -33,6 +33,26 @@ const ContactForm = () => {
       if (response.ok) {
         setSubmitted(true);
         setFormData({ name: '', email: '', subject: '', message: '' });
+        
+        // Track analytics event
+        try {
+          await fetch(`${backendUrl}/api/analytics/track-event`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              event_type: 'CONTACT_FORM_SUBMITTED',
+              properties: {
+                form_type: 'main_contact',
+                subject_category: formData.subject,
+                form_location: 'homepage'
+              }
+            }),
+          });
+        } catch (analyticsError) {
+          console.log('Analytics tracking failed:', analyticsError);
+        }
       } else {
         alert('Failed to submit form. Please try again.');
       }
