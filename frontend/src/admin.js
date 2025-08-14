@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
+import AdminUserManagement from './components/AdminUserManagement';
+import ContentManager from './components/ContentManager';
+import AdminSettings from './components/AdminSettings';
 import { 
   BarChart3, Users, Package, Settings, CreditCard, Globe, 
   Plus, Edit, Trash2, Eye, Search, Filter, Download,
-  TrendingUp, DollarSign, ShoppingCart, Award, Bell, Menu, X, Activity
+  TrendingUp, DollarSign, ShoppingCart, Award, Bell, Menu, X, Activity,
+  FileText, Building, Shield, Zap, UserPlus, Layout, Palette
 } from 'lucide-react';
 
 const AdminDashboard = () => {
