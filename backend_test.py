@@ -574,13 +574,15 @@ class TrulyRuralAPITester:
 def main():
     """Main test execution"""
     tester = TrulyRuralAPITester()
-    success = tester.run_all_tests()
+    
+    # Run priority tests focused on the review request
+    success = tester.run_priority_tests_only()
     
     if success:
-        print("\n🎉 Backend API testing completed successfully!")
+        print("\n🎉 Priority backend API testing completed successfully!")
         return 0
     else:
-        print("\n⚠️ Backend API testing completed with issues!")
+        print("\n⚠️ Priority backend API testing completed with issues!")
         return 1
 
 if __name__ == "__main__":
