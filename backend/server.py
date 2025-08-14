@@ -51,6 +51,49 @@ class CompanyInfo(BaseModel):
     content: Dict[str, Any]
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class User(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    email: str
+    name: str
+    password_hash: str
+    phone: Optional[str] = None
+    date_of_birth: Optional[str] = None
+    points: int = 0
+    tier: str = "Bronze"  # Bronze, Silver, Gold, Platinum
+    addresses: List[Dict[str, Any]] = []
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_active: bool = True
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+class UserRegistration(BaseModel):
+    name: str
+    email: str
+    password: str
+
+class UserUpdate(BaseModel):
+    name: Optional[str] = None
+    phone: Optional[str] = None
+    date_of_birth: Optional[str] = None
+
+class Address(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    type: str  # home, work, other
+    name: str
+    full_name: str
+    street: str
+    city: str
+    state: str
+    zip_code: str
+    country: str
+    phone: str
+    is_default: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class Product(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
@@ -69,13 +112,18 @@ class Product(BaseModel):
 
 class Order(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
     customer_email: str
     customer_name: str
     customer_address: str
     items: List[Dict[str, Any]]
     total_amount: float
+    discount_amount: float = 0.0
+    points_earned: int = 0
+    points_used: int = 0
     status: str = "pending"  # pending, confirmed, shipped, delivered, cancelled
     payment_status: str = "pending"  # pending, paid, failed, refunded
+    tracking_number: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
