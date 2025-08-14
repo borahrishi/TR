@@ -231,7 +231,7 @@ class TrulyRuralAPITester:
         # Test checkout session creation with valid package
         checkout_data = {
             "package_id": "starter",
-            "origin_url": "https://ethical-fashion-hub.preview.emergentagent.com",
+            "origin_url": "https://8803eb76-c3b7-472f-acf0-5bd027a8956d.preview.emergentagent.com",
             "customer_email": "test.customer@example.com",
             "metadata": {
                 "test": "true",
