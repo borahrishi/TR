@@ -315,12 +315,24 @@ async def shutdown_event():
 # API Routes
 
 # Health check
-@app.get("/api/health")
+@app.get("/api/health", tags=["Health"])
+@add_endpoint_docs(
+    summary="Health Check",
+    description="Check the health status of the API and its dependencies",
+    tags=["Health"],
+    responses=COMMON_RESPONSES
+)
 async def health_check():
-    return {"status": "healthy", "service": "Truly Rural API"}
+    return {"status": "healthy", "service": "Truly Rural API", "version": "1.0.0"}
 
 # Company information endpoints
-@app.get("/api/company-info")
+@app.get("/api/company-info", tags=["Company"])
+@add_endpoint_docs(
+    summary="Get Company Information",
+    description="Retrieve all company information including content for different sections of the website",
+    tags=["Company"],
+    responses=COMMON_RESPONSES
+)
 async def get_company_info():
     """Get all company information"""
     try:
@@ -338,7 +350,13 @@ async def get_company_info():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch company info: {str(e)}")
 
-@app.get("/api/company-info/{section}")
+@app.get("/api/company-info/{section}", tags=["Company"])
+@add_endpoint_docs(
+    summary="Get Company Information by Section",
+    description="Retrieve company information for a specific section (hero, about, impact, etc.)",
+    tags=["Company"],
+    responses=COMMON_RESPONSES
+)
 async def get_company_info_by_section(section: str):
     """Get company information by section"""
     try:
