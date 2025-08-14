@@ -233,7 +233,6 @@ test_plan:
   current_focus:
     - "Contact form UI on Truly Rural homepage"
     - "Newsletter signup UI on Truly Rural homepage"
-    - "Stripe payment integration"
     - "Admin access link"
   stuck_tasks: []
   test_all: false
