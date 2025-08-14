@@ -487,7 +487,13 @@ async def update_company_info(section: str, content: Dict[str, Any]):
         raise HTTPException(status_code=500, detail=f"Failed to update company info: {str(e)}")
 
 # Product management endpoints
-@app.get("/api/products")
+@app.get("/api/products", tags=["Products"])
+@add_endpoint_docs(
+    summary="Get Products",
+    description="Retrieve all products with optional filtering by category and search terms",
+    tags=["Products"],
+    responses=COMMON_RESPONSES
+)
 async def get_products(category: Optional[str] = None, search: Optional[str] = None):
     """Get all products with optional filtering"""
     try:
@@ -519,7 +525,13 @@ async def get_products(category: Optional[str] = None, search: Optional[str] = N
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch products: {str(e)}")
 
-@app.post("/api/admin/products")
+@app.post("/api/admin/products", tags=["Admin", "Products"])
+@add_endpoint_docs(
+    summary="Create Product",
+    description="Create a new product (admin only). Requires admin authentication.",
+    tags=["Admin", "Products"],
+    responses=COMMON_RESPONSES
+)
 async def create_product(product: Product):
     """Create a new product (admin only)"""
     try:
@@ -539,7 +551,13 @@ async def create_product(product: Product):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to create product: {str(e)}")
 
-@app.put("/api/admin/products/{product_id}")
+@app.put("/api/admin/products/{product_id}", tags=["Admin", "Products"])
+@add_endpoint_docs(
+    summary="Update Product",
+    description="Update an existing product by ID (admin only). Requires admin authentication.",
+    tags=["Admin", "Products"],
+    responses=COMMON_RESPONSES
+)
 async def update_product(product_id: str, product_data: Dict[str, Any]):
     """Update a product (admin only)"""
     try:
@@ -561,7 +579,13 @@ async def update_product(product_id: str, product_data: Dict[str, Any]):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to update product: {str(e)}")
 
-@app.delete("/api/admin/products/{product_id}")
+@app.delete("/api/admin/products/{product_id}", tags=["Admin", "Products"])
+@add_endpoint_docs(
+    summary="Delete Product",
+    description="Delete a product by ID (admin only). Requires admin authentication.",
+    tags=["Admin", "Products"],
+    responses=COMMON_RESPONSES
+)
 async def delete_product(product_id: str):
     """Delete a product (admin only)"""
     try:
