@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
+import AnalyticsDashboard from './components/AnalyticsDashboard';
 import { 
   BarChart3, Users, Package, Settings, CreditCard, Globe, 
   Plus, Edit, Trash2, Eye, Search, Filter, Download,
-  TrendingUp, DollarSign, ShoppingCart, Award, Bell, Menu, X
+  TrendingUp, DollarSign, ShoppingCart, Award, Bell, Menu, X, Activity
 } from 'lucide-react';
 
 const AdminDashboard = () => {
