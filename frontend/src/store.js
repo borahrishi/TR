@@ -28,6 +28,11 @@ const StoreContent = () => {
   const [notifications, setNotifications] = useState([]);
   const [orderComplete, setOrderComplete] = useState(false);
   const [videoMuted, setVideoMuted] = useState(true);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showUserProfile, setShowUserProfile] = useState(false);
+
+  // Auth context
+  const { user, isAuthenticated, logout } = useAuth();
 
   // Sample Data - Premium Products
   const categories = [
