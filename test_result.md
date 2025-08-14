@@ -288,9 +288,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Contact form UI on Truly Rural homepage"
-    - "Newsletter signup UI on Truly Rural homepage"
-    - "Admin access link"
+    - "Analytics endpoints and tracking system"
+    - "API documentation system"
+    - "System health and performance monitoring"
+    - "Analytics database collections"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
