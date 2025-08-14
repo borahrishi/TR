@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -8,6 +8,9 @@ from datetime import datetime, timezone
 import uuid
 from motor.motor_asyncio import AsyncIOMotorClient
 import asyncio
+
+# Stripe integration imports
+from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 
 # Initialize FastAPI app
 app = FastAPI(title="Truly Rural API", version="1.0.0")
