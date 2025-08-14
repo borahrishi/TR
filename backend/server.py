@@ -17,9 +17,9 @@ load_dotenv()
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 
 # Analytics and middleware imports
-from .analytics import analytics_service, track_user_event, track_business_event, EventType
-from .middleware import AnalyticsMiddleware, CORSAndSecurityMiddleware, RateLimitingMiddleware
-from .documentation import configure_api_documentation, add_endpoint_docs, COMMON_RESPONSES, API_EXAMPLES
+from analytics import analytics_service, track_user_event, track_business_event, EventType
+from middleware import AnalyticsMiddleware, CORSAndSecurityMiddleware, RateLimitingMiddleware
+from documentation import configure_api_documentation, add_endpoint_docs, COMMON_RESPONSES, API_EXAMPLES
 
 # Initialize FastAPI app with comprehensive configuration
 app = FastAPI(
