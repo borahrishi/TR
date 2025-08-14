@@ -500,67 +500,7 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {activeTab === 'websites' && (
-            <div>
-              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Website Management</h3>
-                
-                <div className="space-y-6">
-                  {/* Hero Section */}
-                  <div className="border border-gray-200 rounded-lg p-4">
-                    <h4 className="font-semibold text-gray-900 mb-3">Hero Section</h4>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Main Title</label>
-                        <input 
-                          type="text" 
-                          defaultValue="Where Heritage Meets Luxury"
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Subtitle</label>
-                        <textarea 
-                          rows="3"
-                          defaultValue="Discover exclusive handcrafted treasures from master artisans worldwide. Every purchase preserves centuries-old traditions."
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Company Info */}
-                  <div className="border border-gray-200 rounded-lg p-4">
-                    <h4 className="font-semibold text-gray-900 mb-3">Company Information</h4>
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
-                        <input 
-                          type="text" 
-                          defaultValue="Truly Rural"
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Contact Email</label>
-                        <input 
-                          type="email" 
-                          defaultValue="hello@trulyrural.com"
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <button className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">
-                    Update Website
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          {activeTab === 'websites' && <WebsiteContent />}
 
           {activeTab === 'settings' && <AdminSettings />}
         </div>
