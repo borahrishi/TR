@@ -21,6 +21,11 @@ from analytics import analytics_service, track_user_event, track_business_event,
 from middleware import AnalyticsMiddleware, CORSAndSecurityMiddleware, RateLimitingMiddleware
 from documentation import configure_api_documentation, add_endpoint_docs, COMMON_RESPONSES, API_EXAMPLES
 
+# Admin system imports
+from admin_core import admin_core_service
+from content_manager import content_manager_service
+from admin_api_comprehensive import get_admin_router
+
 # Initialize FastAPI app with comprehensive configuration
 app = FastAPI(
     title="Truly Rural D2C Platform API",
