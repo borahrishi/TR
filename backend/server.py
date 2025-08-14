@@ -305,9 +305,11 @@ async def initialize_default_data():
 @app.on_event("startup")
 async def startup_event():
     await connect_to_mongo()
+    await analytics_service.initialize()
 
 @app.on_event("shutdown")
 async def shutdown_event():
+    await analytics_service.flush_events()  # Ensure all events are saved
     await close_mongo_connection()
 
 # API Routes
