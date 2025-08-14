@@ -13,7 +13,6 @@ const StoreContent = () => {
   // State Management
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
-  const [user, setUser] = useState({ points: 1250, tier: 'Silver', email: '' });
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('featured');
