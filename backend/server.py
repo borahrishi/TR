@@ -39,6 +39,9 @@ app = FastAPI(
 # Configure API documentation
 configure_api_documentation(app)
 
+# Include admin router
+app.include_router(get_admin_router())
+
 # Add middleware in correct order (last added = first executed)
 app.add_middleware(AnalyticsMiddleware)
 app.add_middleware(CORSAndSecurityMiddleware)
