@@ -140,6 +140,34 @@ class PaymentGateway(BaseModel):
     config: Dict[str, Any] = {}
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class PaymentTransaction(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    session_id: str
+    user_id: Optional[str] = None
+    customer_email: Optional[str] = None
+    amount: float
+    currency: str = "usd"
+    metadata: Dict[str, Any] = {}
+    payment_status: str = "pending"  # pending, paid, failed, expired
+    status: str = "initiated"  # initiated, completed, expired, cancelled
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class CheckoutRequest(BaseModel):
+    package_id: str
+    origin_url: str
+    user_id: Optional[str] = None
+    customer_email: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = {}
+
+# Define fixed packages for security (no frontend price manipulation)
+FIXED_PACKAGES = {
+    "starter": {"amount": 29.99, "name": "Starter Package", "description": "Basic heritage crafts selection"},
+    "premium": {"amount": 99.99, "name": "Premium Package", "description": "Curated premium artisan collection"},
+    "luxury": {"amount": 299.99, "name": "Luxury Package", "description": "Exclusive luxury heritage pieces"},
+    "gift": {"amount": 149.99, "name": "Gift Package", "description": "Perfect gift collection"},
+}
+
 # Database connection functions
 async def connect_to_mongo():
     """Create database connection"""
