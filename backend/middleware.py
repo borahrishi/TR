@@ -8,7 +8,7 @@ import time
 import json
 from typing import Callable
 import asyncio
-from .analytics import analytics_service, track_user_event, track_business_event, EventType, SystemMetric
+from analytics import analytics_service, track_user_event, track_business_event, EventType, SystemMetric
 import traceback
 
 class AnalyticsMiddleware:
