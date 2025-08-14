@@ -200,6 +200,100 @@ class TrulyRuralAPITester:
         
         self.run_test("Configure Payment Gateway (Admin)", "POST", "api/admin/payment-gateways", 200, gateway_config)
 
+    def test_advanced_features(self):
+        """Test advanced D2C features claimed by main agent"""
+        print("\n🚀 Testing Advanced D2C Features...")
+        
+        # Test Reviews System
+        review_data = {
+            "product_id": "test-product-1",
+            "rating": 5,
+            "title": "Amazing product!",
+            "content": "This is a fantastic handcrafted item with excellent quality.",
+            "images": []
+        }
+        self.run_test("Create Product Review", "POST", "api/reviews", 200, review_data)
+        self.run_test("Get Product Reviews", "GET", "api/products/test-product-1/reviews", 200)
+        
+        # Test Shipping Integration
+        shipping_request = {
+            "items": [
+                {
+                    "name": "Test Product",
+                    "quantity": 1,
+                    "weight": 2.0,
+                    "price": 99.99,
+                    "sku": "TEST-001"
+                }
+            ],
+            "destination_address": {
+                "name": "Test Customer",
+                "street": "123 Test St",
+                "city": "Test City",
+                "state": "NY",
+                "zip": "10001",
+                "country": "US"
+            }
+        }
+        self.run_test("Calculate Shipping Rates", "POST", "api/shipping/calculate", 200, shipping_request)
+        
+        # Test Analytics
+        self.run_test("Get Analytics Overview", "GET", "api/admin/analytics/overview", 200)
+        self.run_test("Get Product Analytics", "GET", "api/admin/analytics/products", 200)
+        
+        # Test Support System
+        support_ticket = {
+            "email": "customer@example.com",
+            "name": "Test Customer",
+            "subject": "Need help with order",
+            "message": "I have a question about my recent order.",
+            "category": "order",
+            "priority": "medium"
+        }
+        self.run_test("Create Support Ticket", "POST", "api/support/tickets", 200, support_ticket)
+        self.run_test("Get Support Tickets (Admin)", "GET", "api/admin/support/tickets", 200)
+        
+        # Test Coupon System
+        coupon_data = {
+            "code": "TEST10",
+            "name": "Test Discount",
+            "discount_type": "percentage",
+            "discount_value": 10,
+            "minimum_amount": 50,
+            "valid_from": "2024-01-01T00:00:00Z",
+            "valid_until": "2024-12-31T23:59:59Z"
+        }
+        self.run_test("Create Coupon (Admin)", "POST", "api/admin/coupons", 200, coupon_data)
+        
+        validate_coupon = {
+            "code": "TEST10",
+            "order_total": 100
+        }
+        self.run_test("Validate Coupon", "POST", "api/coupons/validate", 200, validate_coupon)
+        
+        # Test Inventory Management
+        self.run_test("Get Inventory Alerts", "GET", "api/admin/inventory/alerts", 200)
+        
+        # Test Return System
+        return_request = {
+            "order_id": "test-order-1",
+            "user_id": "test-user-1",
+            "items": [{"product_id": "test-product-1", "quantity": 1}],
+            "reason": "Product damaged",
+            "refund_amount": 99.99
+        }
+        self.run_test("Create Return Request", "POST", "api/returns", 200, return_request)
+        
+        # Test Email Automation
+        email_data = {
+            "email": "test@example.com",
+            "name": "Test User"
+        }
+        self.run_test("Send Welcome Email", "POST", "api/admin/email/send-welcome", 200, email_data)
+        
+        # Test Order Tracking
+        self.run_test("Get Order Tracking", "GET", "api/orders/test-order-1/tracking", 200)
+
     def run_all_tests(self):
         """Run all API tests"""
         print("🚀 Starting Truly Rural API Testing...")
