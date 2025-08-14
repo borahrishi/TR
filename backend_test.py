@@ -419,15 +419,8 @@ class TrulyRuralAPITester:
                     self.log_test(f"System health contains {field}", False, f"Missing field: {field}")
         
         # Test custom event tracking
-        event_data = {
-            "event_type": "custom_test_event",
-            "properties": {
-                "test_property": "test_value",
-                "timestamp": datetime.now().isoformat()
-            },
-            "user_id": "test_user_123"
-        }
-        self.run_test("Track Custom Event", "POST", "api/analytics/track-event", 200, event_data)
+        event_params = "event_type=custom_test_event&user_id=test_user_123"
+        self.run_test("Track Custom Event", "POST", f"api/analytics/track-event?{event_params}", 200)
         
         return success
 
