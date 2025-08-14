@@ -348,9 +348,28 @@ const StoreContent = () => {
 
             <div className="flex items-center space-x-4">
               {/* User Points */}
-              <div className="hidden md:block bg-gradient-to-r from-yellow-400 to-yellow-600 text-white px-3 py-1 rounded-full text-sm font-semibold">
-                {user.tier} • {user.points} pts
-              </div>
+              {isAuthenticated && (
+                <div className="hidden md:block bg-gradient-to-r from-yellow-400 to-yellow-600 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                  {currentUser.tier} • {currentUser.points} pts
+                </div>
+              )}
+
+              {/* Authentication */}
+              {isAuthenticated ? (
+                <UserAccountDropdown 
+                  user={currentUser}
+                  onLogout={logout}
+                  onProfile={() => setShowUserProfile(true)}
+                />
+              ) : (
+                <button 
+                  onClick={() => setShowLoginModal(true)}
+                  className="flex items-center space-x-2 text-gray-600 hover:text-emerald-600 transition-colors"
+                >
+                  <User className="h-6 w-6" />
+                  <span className="hidden sm:block">Sign In</span>
+                </button>
+              )}
 
               {/* Wishlist */}
               <button 
