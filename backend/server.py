@@ -21,10 +21,25 @@ from .analytics import analytics_service, track_user_event, track_business_event
 from .middleware import AnalyticsMiddleware, CORSAndSecurityMiddleware, RateLimitingMiddleware
 from .documentation import configure_api_documentation, add_endpoint_docs, COMMON_RESPONSES, API_EXAMPLES
 
-# Initialize FastAPI app
-app = FastAPI(title="Truly Rural API", version="1.0.0")
+# Initialize FastAPI app with comprehensive configuration
+app = FastAPI(
+    title="Truly Rural D2C Platform API",
+    version="1.0.0",
+    description="A comprehensive e-commerce API for connecting traditional artisans with global markets",
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json"
+)
 
-# CORS middleware
+# Configure API documentation
+configure_api_documentation(app)
+
+# Add middleware in correct order (last added = first executed)
+app.add_middleware(AnalyticsMiddleware)
+app.add_middleware(CORSAndSecurityMiddleware)
+app.add_middleware(RateLimitingMiddleware, requests_per_minute=120)  # Allow 120 requests per minute
+
+# CORS middleware (should be last)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
