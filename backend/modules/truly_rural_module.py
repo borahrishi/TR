@@ -3,7 +3,7 @@ Truly Rural Website Module
 Modular implementation of the parent company website
 """
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel
 from typing import Dict, Any, List
 from datetime import datetime, timezone
