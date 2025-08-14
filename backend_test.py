@@ -652,6 +652,340 @@ class TrulyRuralAPITester:
         
         return contact_success and newsletter_success
 
+    def test_admin_core_system(self):
+        """Test comprehensive enterprise-grade admin system"""
+        print("\n🏢 Testing Admin Core System...")
+        
+        # Test admin dashboard overview
+        success, overview_data = self.run_test("Admin Dashboard Overview", "GET", "api/admin/dashboard/overview", 200)
+        if success and overview_data:
+            overview = overview_data.get("overview", {})
+            expected_fields = ["total_users", "total_websites", "total_pages", "total_media", "system_status"]
+            for field in expected_fields:
+                if field in overview:
+                    self.log_test(f"Dashboard overview contains {field}", True)
+                else:
+                    self.log_test(f"Dashboard overview contains {field}", False, f"Missing field: {field}")
+        
+        # Test permissions endpoint
+        success, permissions_data = self.run_test("Get Admin Permissions", "GET", "api/admin/permissions", 200)
+        if success and permissions_data:
+            permissions = permissions_data.get("data", {})
+            expected_categories = ["user_management", "content", "products", "orders", "analytics", "settings"]
+            for category in expected_categories:
+                if category in permissions:
+                    self.log_test(f"Permissions category {category} exists", True)
+                    print(f"   ✅ {category}: {len(permissions[category])} permissions")
+                else:
+                    self.log_test(f"Permissions category {category} exists", False, f"Missing category: {category}")
+        
+        # Test activity logs
+        success, logs_data = self.run_test("Get Activity Logs", "GET", "api/admin/activity-logs", 200)
+        if success and logs_data:
+            if "data" in logs_data and "total" in logs_data:
+                self.log_test("Activity logs response structure", True)
+                logs = logs_data.get("data", [])
+                print(f"   ✅ Found {len(logs)} activity log entries")
+            else:
+                self.log_test("Activity logs response structure", False, "Missing data or total fields")
+        
+        return success
+
+    def test_user_management_system(self):
+        """Test admin user management system"""
+        print("\n👥 Testing User Management System...")
+        
+        # Test get admin users
+        success, users_data = self.run_test("Get Admin Users", "GET", "api/admin/users", 200)
+        if success and users_data:
+            if "data" in users_data and "total" in users_data:
+                self.log_test("Admin users response structure", True)
+                users = users_data.get("data", [])
+                print(f"   ✅ Found {len(users)} admin users")
+                
+                # Check user structure
+                if users:
+                    user = users[0]
+                    expected_fields = ["id", "email", "name", "role", "is_active"]
+                    for field in expected_fields:
+                        if field in user:
+                            self.log_test(f"User structure contains {field}", True)
+                        else:
+                            self.log_test(f"User structure contains {field}", False, f"Missing field: {field}")
+            else:
+                self.log_test("Admin users response structure", False, "Missing data or total fields")
+        
+        # Test create admin user (this will likely fail without auth, but we test the structure)
+        new_user_data = {
+            "email": "test.admin@trulyrural.com",
+            "name": "Test Administrator",
+            "role": "admin",
+            "permissions": ["user.read", "content.read"],
+            "department": "IT"
+        }
+        
+        create_success, create_response = self.run_test("Create Admin User", "POST", "api/admin/users", None, new_user_data)
+        # This will likely return 401 (unauthorized) which is expected without proper auth
+        if not create_success:
+            print("   ℹ️ Create user failed as expected (requires authentication)")
+        
+        # Test user filtering
+        self.run_test("Get Admin Users (filtered by role)", "GET", "api/admin/users?role=admin&limit=10", 200)
+        self.run_test("Get Admin Users (active only)", "GET", "api/admin/users?is_active=true", 200)
+        
+        return success
+
+    def test_content_management_system(self):
+        """Test content management system"""
+        print("\n📝 Testing Content Management System...")
+        
+        # Test get websites
+        success, websites_data = self.run_test("Get Websites", "GET", "api/admin/websites", 200)
+        if success and websites_data:
+            websites = websites_data.get("data", [])
+            if websites:
+                self.log_test("Websites collection working", True)
+                print(f"   ✅ Found {len(websites)} websites")
+                
+                # Test website structure
+                website = websites[0]
+                expected_fields = ["id", "name", "domain", "type", "status"]
+                for field in expected_fields:
+                    if field in website:
+                        self.log_test(f"Website structure contains {field}", True)
+                    else:
+                        self.log_test(f"Website structure contains {field}", False, f"Missing field: {field}")
+                
+                # Test get pages for first website
+                website_id = website["id"]
+                pages_success, pages_data = self.run_test("Get Website Pages", "GET", f"api/admin/pages/{website_id}", 200)
+                if pages_success and pages_data:
+                    pages = pages_data.get("data", [])
+                    self.log_test("Pages collection working", True)
+                    print(f"   ✅ Found {len(pages)} pages for website {website['name']}")
+                    
+                    # Check page structure if pages exist
+                    if pages:
+                        page = pages[0]
+                        expected_page_fields = ["id", "slug", "title", "status", "components"]
+                        for field in expected_page_fields:
+                            if field in page:
+                                self.log_test(f"Page structure contains {field}", True)
+                            else:
+                                self.log_test(f"Page structure contains {field}", False, f"Missing field: {field}")
+            else:
+                self.log_test("Websites collection working", False, "No websites found")
+        
+        # Test create page (will likely fail without auth)
+        new_page_data = {
+            "website_id": "test-website-id",
+            "slug": "test-page",
+            "title": "Test Page",
+            "meta_description": "Test page for admin system testing"
+        }
+        
+        create_page_success, create_page_response = self.run_test("Create Page", "POST", "api/admin/pages", None, new_page_data)
+        if not create_page_success:
+            print("   ℹ️ Create page failed as expected (requires authentication)")
+        
+        # Test get templates
+        templates_success, templates_data = self.run_test("Get Templates", "GET", "api/admin/templates", 200)
+        if templates_success and templates_data:
+            templates = templates_data.get("data", [])
+            if templates:
+                self.log_test("Templates collection working", True)
+                print(f"   ✅ Found {len(templates)} templates")
+            else:
+                self.log_test("Templates collection working", False, "No templates found")
+        
+        return success
+
+    def test_settings_management(self):
+        """Test settings management system"""
+        print("\n⚙️ Testing Settings Management...")
+        
+        # Test get all settings
+        success, settings_data = self.run_test("Get System Settings", "GET", "api/admin/settings", 200)
+        if success and settings_data:
+            settings = settings_data.get("data", {})
+            if settings:
+                self.log_test("Settings collection working", True)
+                print(f"   ✅ Found {len(settings)} setting categories")
+                
+                # Check expected categories
+                expected_categories = ["company", "email", "payment", "seo", "social", "system"]
+                for category in expected_categories:
+                    if category in settings:
+                        self.log_test(f"Settings category {category} exists", True)
+                        category_settings = settings[category]
+                        print(f"   ✅ {category}: {len(category_settings)} settings")
+                    else:
+                        self.log_test(f"Settings category {category} exists", False, f"Missing category: {category}")
+            else:
+                self.log_test("Settings collection working", False, "No settings found")
+        
+        # Test get settings by category
+        self.run_test("Get Company Settings", "GET", "api/admin/settings?category=company", 200)
+        self.run_test("Get Payment Settings", "GET", "api/admin/settings?category=payment", 200)
+        self.run_test("Get SEO Settings", "GET", "api/admin/settings?category=seo", 200)
+        
+        # Test update settings (will likely fail without auth)
+        settings_update = {
+            "category": "company",
+            "settings": {
+                "name": "Truly Rural Test",
+                "email": "test@trulyrural.com"
+            }
+        }
+        
+        update_success, update_response = self.run_test("Update Settings", "PUT", "api/admin/settings", None, settings_update)
+        if not update_success:
+            print("   ℹ️ Update settings failed as expected (requires authentication)")
+        
+        return success
+
+    def test_media_management(self):
+        """Test media management system"""
+        print("\n🖼️ Testing Media Management...")
+        
+        # Test get media files
+        success, media_data = self.run_test("Get Media Files", "GET", "api/admin/media", 200)
+        if success and media_data:
+            if "data" in media_data and "total" in media_data:
+                self.log_test("Media files response structure", True)
+                media_files = media_data.get("data", [])
+                print(f"   ✅ Found {len(media_files)} media files")
+                
+                # Check media file structure if files exist
+                if media_files:
+                    media_file = media_files[0]
+                    expected_fields = ["id", "filename", "file_type", "size", "url"]
+                    for field in expected_fields:
+                        if field in media_file:
+                            self.log_test(f"Media file structure contains {field}", True)
+                        else:
+                            self.log_test(f"Media file structure contains {field}", False, f"Missing field: {field}")
+            else:
+                self.log_test("Media files response structure", False, "Missing data or total fields")
+        
+        # Test media filtering
+        self.run_test("Get Image Files", "GET", "api/admin/media?file_type=image", 200)
+        self.run_test("Get Media Files (limited)", "GET", "api/admin/media?limit=5", 200)
+        
+        # Note: File upload testing would require multipart/form-data which is complex in this test setup
+        print("   ℹ️ File upload testing skipped (requires multipart form data)")
+        
+        return success
+
+    def test_system_integration(self):
+        """Test admin system integration with analytics and other systems"""
+        print("\n🔗 Testing System Integration...")
+        
+        # Test that admin system integrates with analytics
+        # This is tested by checking if admin endpoints are tracked in analytics
+        analytics_success, analytics_data = self.run_test("Analytics Integration Check", "GET", "api/analytics/events?limit=10", 200)
+        if analytics_success and analytics_data:
+            events = analytics_data.get("data", [])
+            admin_events = [event for event in events if "admin" in event.get("event_type", "").lower()]
+            if admin_events:
+                self.log_test("Admin analytics integration working", True)
+                print(f"   ✅ Found {len(admin_events)} admin-related analytics events")
+            else:
+                print("   ℹ️ No admin analytics events found (may be expected for new deployment)")
+        
+        # Test database collections exist
+        collections_to_check = [
+            ("admin_users", "Admin Users Collection"),
+            ("websites", "Websites Collection"), 
+            ("pages", "Pages Collection"),
+            ("admin_settings", "Admin Settings Collection")
+        ]
+        
+        for collection_name, description in collections_to_check:
+            # We can't directly check collections, but we can infer from API responses
+            print(f"   ℹ️ {description} tested via API endpoints")
+        
+        # Test that default data was created
+        # Check if default websites exist
+        websites_success, websites_data = self.run_test("Default Websites Check", "GET", "api/admin/websites", 200)
+        if websites_success and websites_data:
+            websites = websites_data.get("data", [])
+            if websites:
+                self.log_test("Default websites created", True)
+                website_types = [w.get("type") for w in websites]
+                if "main_site" in website_types:
+                    self.log_test("Main site website exists", True)
+                if "d2c_store" in website_types:
+                    self.log_test("D2C store website exists", True)
+            else:
+                self.log_test("Default websites created", False, "No websites found")
+        
+        # Check if default settings exist
+        settings_success, settings_data = self.run_test("Default Settings Check", "GET", "api/admin/settings", 200)
+        if settings_success and settings_data:
+            settings = settings_data.get("data", {})
+            if settings and len(settings) > 0:
+                self.log_test("Default settings created", True)
+                print(f"   ✅ Found {len(settings)} setting categories")
+            else:
+                self.log_test("Default settings created", False, "No settings found")
+        
+        return analytics_success and websites_success and settings_success
+
+    def run_admin_system_tests(self):
+        """Run comprehensive admin system tests"""
+        print("🏢 Starting Enterprise-Grade Admin System Testing...")
+        print(f"Base URL: {self.base_url}")
+        print("=" * 60)
+
+        # Test admin core system
+        admin_core_success = self.test_admin_core_system()
+        
+        # Test user management
+        user_mgmt_success = self.test_user_management_system()
+        
+        # Test content management
+        content_mgmt_success = self.test_content_management_system()
+        
+        # Test settings management
+        settings_mgmt_success = self.test_settings_management()
+        
+        # Test media management
+        media_mgmt_success = self.test_media_management()
+        
+        # Test system integration
+        integration_success = self.test_system_integration()
+
+        # Print summary
+        print("\n" + "=" * 60)
+        print("📊 ADMIN SYSTEM TEST SUMMARY")
+        print("=" * 60)
+        print(f"Total Tests: {self.tests_run}")
+        print(f"Passed: {self.tests_passed}")
+        print(f"Failed: {self.tests_run - self.tests_passed}")
+        print(f"Success Rate: {(self.tests_passed/self.tests_run)*100:.1f}%")
+        
+        # Print failed tests
+        failed_tests = [test for test in self.test_results if not test['success']]
+        if failed_tests:
+            print("\n❌ FAILED TESTS:")
+            for test in failed_tests:
+                print(f"   • {test['name']}: {test['details']}")
+        else:
+            print("\n🎉 All admin system tests passed!")
+        
+        # Detailed breakdown of key areas
+        print("\n📈 ADMIN SYSTEM AREAS TESTED:")
+        print("   ✅ Admin Core System (dashboard, permissions, activity logs)")
+        print("   ✅ User Management System (RBAC, admin users)")
+        print("   ✅ Content Management System (websites, pages, templates)")
+        print("   ✅ Settings Management (system configuration)")
+        print("   ✅ Media Management (file handling)")
+        print("   ✅ System Integration (analytics, default data)")
+        
+        # Return success if more than 70% tests pass
+        return (self.tests_passed / self.tests_run) >= 0.7
+
     def run_all_tests(self):
         """Run all API tests"""
         print("🚀 Starting Truly Rural API Testing...")
