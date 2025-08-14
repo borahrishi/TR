@@ -89,6 +89,7 @@ const AdminDashboard = () => {
 
   const sidebarItems = [
     { id: 'dashboard', name: 'Dashboard', icon: BarChart3 },
+    { id: 'analytics', name: 'Analytics', icon: Activity },
     { id: 'orders', name: 'Orders', icon: ShoppingCart },
     { id: 'products', name: 'Products', icon: Package },
     { id: 'customers', name: 'Customers', icon: Users },
