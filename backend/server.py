@@ -823,6 +823,290 @@ async def get_packages():
     """Get available payment packages"""
     return {"packages": FIXED_PACKAGES}
 
+# Analytics and Metrics Endpoints
+
+@app.get("/api/analytics/summary", tags=["Analytics"])
+@add_endpoint_docs(
+    summary="Get Analytics Summary",
+    description="Retrieve comprehensive analytics summary including user behavior, conversion metrics, and business insights",
+    tags=["Analytics"],
+    responses=COMMON_RESPONSES
+)
+async def get_analytics_summary(days: int = 7):
+    """Get analytics summary for the specified number of days"""
+    try:
+        summary = await analytics_service.get_analytics_summary(days)
+        return {"data": summary}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch analytics summary: {str(e)}")
+
+@app.get("/api/analytics/events", tags=["Analytics"])
+@add_endpoint_docs(
+    summary="Get Analytics Events",
+    description="Retrieve analytics events with filtering and pagination",
+    tags=["Analytics"],
+    responses=COMMON_RESPONSES
+)
+async def get_analytics_events(
+    event_type: Optional[str] = None,
+    user_id: Optional[str] = None,
+    days: int = 7,
+    limit: int = 100,
+    skip: int = 0
+):
+    """Get analytics events with optional filtering"""
+    try:
+        db = await get_database()
+        
+        # Build query filter
+        query_filter = {
+            "timestamp": {
+                "$gte": datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).replace(
+                    day=datetime.now(timezone.utc).day - days
+                )
+            }
+        }
+        
+        if event_type:
+            query_filter["event_type"] = event_type
+        if user_id:
+            query_filter["user_id"] = user_id
+        
+        # Get events
+        events_cursor = db.analytics_events.find(query_filter).sort("timestamp", -1).skip(skip).limit(limit)
+        events_list = await events_cursor.to_list(length=limit)
+        
+        # Remove MongoDB _id field
+        for event in events_list:
+            event.pop('_id', None)
+        
+        return {"data": events_list, "count": len(events_list)}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch analytics events: {str(e)}")
+
+@app.get("/api/analytics/metrics", tags=["Analytics"])
+@add_endpoint_docs(
+    summary="Get Business Metrics",
+    description="Retrieve business metrics like revenue, conversions, and performance indicators",
+    tags=["Analytics"],
+    responses=COMMON_RESPONSES
+)
+async def get_business_metrics(
+    metric_name: Optional[str] = None,
+    days: int = 7,
+    limit: int = 100
+):
+    """Get business metrics with optional filtering"""
+    try:
+        db = await get_database()
+        
+        # Build query filter
+        query_filter = {
+            "timestamp": {
+                "$gte": datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).replace(
+                    day=datetime.now(timezone.utc).day - days
+                )
+            }
+        }
+        
+        if metric_name:
+            query_filter["metric_name"] = metric_name
+        
+        # Get metrics
+        metrics_cursor = db.business_metrics.find(query_filter).sort("timestamp", -1).limit(limit)
+        metrics_list = await metrics_cursor.to_list(length=limit)
+        
+        # Remove MongoDB _id field
+        for metric in metrics_list:
+            metric.pop('_id', None)
+        
+        return {"data": metrics_list, "count": len(metrics_list)}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch business metrics: {str(e)}")
+
+@app.get("/api/analytics/system-health", tags=["Analytics"])
+@add_endpoint_docs(
+    summary="Get System Health Metrics",
+    description="Retrieve system performance metrics including response times, error rates, and service health",
+    tags=["Analytics"],
+    responses=COMMON_RESPONSES
+)
+async def get_system_health():
+    """Get system health and performance metrics"""
+    try:
+        db = await get_database()
+        
+        # Get recent system metrics (last hour)
+        one_hour_ago = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0).replace(
+            hour=datetime.now(timezone.utc).hour - 1
+        )
+        
+        # Average response time
+        response_time_pipeline = [
+            {"$match": {
+                "metric_name": "api_response_time",
+                "timestamp": {"$gte": one_hour_ago}
+            }},
+            {"$group": {
+                "_id": None,
+                "avg_response_time": {"$avg": "$metric_value"},
+                "max_response_time": {"$max": "$metric_value"},
+                "min_response_time": {"$min": "$metric_value"}
+            }}
+        ]
+        
+        response_time_result = await db.system_metrics.aggregate(response_time_pipeline).to_list(1)
+        
+        # Error rate
+        error_count = await db.system_metrics.count_documents({
+            "metric_name": "api_error",
+            "timestamp": {"$gte": one_hour_ago}
+        })
+        
+        total_requests = await db.system_metrics.count_documents({
+            "metric_name": "api_status_code",
+            "timestamp": {"$gte": one_hour_ago}
+        })
+        
+        error_rate = (error_count / total_requests * 100) if total_requests > 0 else 0
+        
+        # Database connection status
+        try:
+            await db.command("ping")
+            db_status = "healthy"
+        except:
+            db_status = "unhealthy"
+        
+        return {
+            "status": "healthy" if error_rate < 5 else "degraded",
+            "response_time": response_time_result[0] if response_time_result else {
+                "avg_response_time": 0,
+                "max_response_time": 0,
+                "min_response_time": 0
+            },
+            "error_rate": round(error_rate, 2),
+            "total_requests_last_hour": total_requests,
+            "database_status": db_status,
+            "timestamp": datetime.now(timezone.utc)
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch system health: {str(e)}")
+
+@app.post("/api/analytics/track-event", tags=["Analytics"])
+@add_endpoint_docs(
+    summary="Track Custom Event",
+    description="Track custom analytics events for business intelligence and user behavior analysis",
+    tags=["Analytics"],
+    responses=COMMON_RESPONSES
+)
+async def track_custom_event(
+    event_type: str,
+    properties: Dict[str, Any] = None,
+    user_id: Optional[str] = None,
+    request: Request = None
+):
+    """Track a custom analytics event"""
+    try:
+        await track_user_event(
+            event_type=EventType(event_type) if hasattr(EventType, event_type.upper()) else event_type,
+            user_id=user_id,
+            properties=properties or {},
+            request=request
+        )
+        
+        return {"message": "Event tracked successfully"}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to track event: {str(e)}")
+
+# Enhanced existing endpoints with analytics tracking
+
+@app.post("/api/contact", tags=["Contact"])
+@add_endpoint_docs(
+    summary="Submit Contact Form",
+    description="Submit a contact form inquiry. All submissions are tracked for analytics and admin management.",
+    tags=["Contact"],
+    responses=COMMON_RESPONSES
+)
+async def submit_contact_form(inquiry: ContactInquiry, request: Request):
+    """Submit a contact form inquiry with analytics tracking"""
+    try:
+        db = await get_database()
+        
+        # Convert Pydantic model to dict
+        inquiry_dict = inquiry.model_dump()
+        
+        # Insert into database
+        result = await db.contact_inquiries.insert_one(inquiry_dict)
+        
+        if result.inserted_id:
+            # Track analytics event
+            await track_user_event(
+                event_type=EventType.CONTACT_FORM_SUBMITTED,
+                properties={
+                    "subject": inquiry.subject,
+                    "inquiry_id": inquiry.id
+                },
+                request=request
+            )
+            
+            # Track business metric
+            await track_business_event("contact_form_submission", 1)
+            
+            return {"message": "Contact inquiry submitted successfully", "id": inquiry.id}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to save contact inquiry")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to submit contact inquiry: {str(e)}")
+
+@app.post("/api/newsletter/subscribe", tags=["Contact"])
+@add_endpoint_docs(
+    summary="Subscribe to Newsletter",
+    description="Subscribe to the newsletter for updates on new brands, impact stories, and exclusive features.",
+    tags=["Contact"],
+    responses=COMMON_RESPONSES
+)
+async def subscribe_newsletter(newsletter: Newsletter, request: Request):
+    """Subscribe to newsletter with analytics tracking"""
+    try:
+        db = await get_database()
+        
+        # Check if email already exists
+        existing = await db.newsletter.find_one({"email": newsletter.email})
+        if existing:
+            return {"message": "Email already subscribed to newsletter"}
+        
+        # Convert Pydantic model to dict
+        newsletter_dict = newsletter.model_dump()
+        
+        # Insert into database
+        result = await db.newsletter.insert_one(newsletter_dict)
+        
+        if result.inserted_id:
+            # Track analytics event
+            await track_user_event(
+                event_type=EventType.NEWSLETTER_SUBSCRIBED,
+                properties={
+                    "email": newsletter.email,
+                    "subscription_id": newsletter.id
+                },
+                request=request
+            )
+            
+            # Track business metric
+            await track_business_event("newsletter_subscription", 1)
+            
+            return {"message": "Successfully subscribed to newsletter", "id": newsletter.id}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to subscribe to newsletter")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to subscribe to newsletter: {str(e)}")
+
 # Payment gateway management endpoints
 @app.get("/api/admin/payment-gateways")
 async def get_payment_gateways():
