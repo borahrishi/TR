@@ -308,7 +308,9 @@ const StoreContent = () => {
   const completeOrder = () => {
     setOrderComplete(true);
     const totalPoints = Math.floor(getTotalPrice() * 0.1);
-    setUser(prev => ({ ...prev, points: prev.points + totalPoints }));
+    if (isAuthenticated && updateUser) {
+      updateUser({ points: currentUser.points + totalPoints });
+    }
     setCart([]);
     setTimeout(() => {
       setShowCheckout(false);
