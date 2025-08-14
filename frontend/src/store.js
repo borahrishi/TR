@@ -36,6 +36,22 @@ const StoreContent = () => {
   // Use default user data if not authenticated
   const currentUser = user || { points: 0, tier: 'Bronze', email: '', name: 'Guest' };
 
+  // Check for payment status on component mount
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentStatus = urlParams.get('payment');
+    const sessionId = urlParams.get('session_id');
+    
+    if (paymentStatus === 'success' && sessionId) {
+      setShowCheckout(true);
+      pollPaymentStatus(sessionId);
+    } else if (paymentStatus === 'cancelled') {
+      addNotification('Payment was cancelled. Your cart is still saved.');
+      // Clean up URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
+
   // Sample Data - Premium Products
   const categories = [
     { id: 'all', name: 'All Treasures', icon: '✨' },
