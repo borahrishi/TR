@@ -246,11 +246,14 @@ const StoreContent = () => {
       return [...prevCart, { ...product, quantity }];
     });
     
-    // Add points for purchase
-    setUser(prev => ({ ...prev, points: prev.points + Math.floor(product.price * 0.1) }));
+    // Add points for purchase if authenticated
+    if (isAuthenticated && updateUser) {
+      const pointsToAdd = Math.floor(product.price * 0.1);
+      updateUser({ points: currentUser.points + pointsToAdd });
+    }
     
     // Show notification
-    addNotification(`Added ${product.name} to cart! +${Math.floor(product.price * 0.1)} points`);
+    addNotification(`Added ${product.name} to cart! ${isAuthenticated ? `+${Math.floor(product.price * 0.1)} points` : ''}`);
   };
 
   const addToWishlist = (product) => {
