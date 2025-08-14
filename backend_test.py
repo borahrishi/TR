@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Dict, Any
 
 class TrulyRuralAPITester:
-    def __init__(self, base_url="https://ethical-fashion-hub.preview.emergentagent.com"):
+    def __init__(self, base_url="https://8803eb76-c3b7-472f-acf0-5bd027a8956d.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0
