@@ -1246,8 +1246,8 @@ async def subscribe_newsletter(newsletter: dict, background_tasks: BackgroundTas
             await db.newsletter.insert_one(subscription_data)
         
         # Track analytics event
-        await analytics_service.track_event(
-            event_type="newsletter_subscription",
+        await track_user_event(
+            event_type=EventType.NEWSLETTER_SUBSCRIBED,
             properties={
                 "email": newsletter.get("email"),
                 "subscription_id": subscription_id
