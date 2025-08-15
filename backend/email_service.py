@@ -15,7 +15,7 @@ import asyncio
 from jinja2 import Template
 
 class EmailConfig(BaseModel):
-    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     website_id: str
     provider: str = "sendgrid"  # sendgrid, smtp, etc.
     api_key: Optional[str] = None
@@ -24,8 +24,8 @@ class EmailConfig(BaseModel):
     reply_to: Optional[str] = None
     is_active: bool = True
     templates: Dict[str, Any] = {}
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class EmailTemplate(BaseModel):
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
