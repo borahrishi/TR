@@ -204,8 +204,11 @@ const TrulyRuralHomepage = () => {
         </div>
       </section>
 
-      {/* Contact Section would be here */}
-      {/* This would use the modular contact form component */}
+      {/* Contact Section */}
+      <ContactForm />
+      
+      {/* Newsletter Section */}
+      <NewsletterSignup />
       
       {/* Footer */}
       <footer className="bg-gray-900 text-white py-16">
