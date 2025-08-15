@@ -422,31 +422,6 @@ async def get_company_info_by_section(section: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch section info: {str(e)}")
 
-# Newsletter subscription endpoint
-@app.post("/api/newsletter/subscribe")
-async def subscribe_newsletter(newsletter: Newsletter):
-    """Subscribe to newsletter"""
-    try:
-        db = await get_database()
-        
-        # Check if email already exists
-        existing = await db.newsletter.find_one({"email": newsletter.email})
-        if existing:
-            return {"message": "Email already subscribed to newsletter"}
-        
-        # Convert Pydantic model to dict
-        newsletter_dict = newsletter.model_dump()
-        
-        # Insert into database
-        result = await db.newsletter.insert_one(newsletter_dict)
-        
-        if result.inserted_id:
-            return {"message": "Successfully subscribed to newsletter", "id": newsletter.id}
-        else:
-            raise HTTPException(status_code=500, detail="Failed to subscribe to newsletter")
-            
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to subscribe to newsletter: {str(e)}")
 
 # Get contact inquiries (for admin)
 @app.get("/api/admin/contacts")
