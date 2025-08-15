@@ -422,27 +422,6 @@ async def get_company_info_by_section(section: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch section info: {str(e)}")
 
-# Contact form endpoint
-@app.post("/api/contact")
-async def submit_contact_form(inquiry: ContactInquiry):
-    """Submit a contact form inquiry"""
-    try:
-        db = await get_database()
-        
-        # Convert Pydantic model to dict
-        inquiry_dict = inquiry.model_dump()
-        
-        # Insert into database
-        result = await db.contact_inquiries.insert_one(inquiry_dict)
-        
-        if result.inserted_id:
-            return {"message": "Contact inquiry submitted successfully", "id": inquiry.id}
-        else:
-            raise HTTPException(status_code=500, detail="Failed to save contact inquiry")
-            
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to submit contact inquiry: {str(e)}")
-
 # Newsletter subscription endpoint
 @app.post("/api/newsletter/subscribe")
 async def subscribe_newsletter(newsletter: Newsletter):
