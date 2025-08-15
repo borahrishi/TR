@@ -1128,29 +1128,33 @@ async def submit_contact_form(contact: dict, background_tasks: BackgroundTasks):
             "company_address": branding.get("company_address", "")
         }
         
-        # Send confirmation email to customer in background
-        background_tasks.add_task(
-            send_customer_confirmation_email,
-            email_service,
-            contact.get("email"),
-            email_variables
-        )
-        
-        # Send notification email to admin in background
-        admin_variables = {
-            **email_variables,
-            "customer_email": contact.get("email"),
-            "received_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
-            "website_id": "truly_rural",
-            "reply_subject": f"Re: {contact.get('subject')}",
-            "inquiry_id": contact_id
-        }
-        
-        background_tasks.add_task(
-            send_admin_notification_email,
-            email_service,
-            admin_variables
-        )
+        # Send confirmation email to customer in background (optional - don't fail if email fails)
+        try:
+            background_tasks.add_task(
+                send_customer_confirmation_email,
+                email_service,
+                contact.get("email"),
+                email_variables
+            )
+            
+            # Send notification email to admin in background
+            admin_variables = {
+                **email_variables,
+                "customer_email": contact.get("email"),
+                "received_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+                "website_id": "truly_rural",
+                "reply_subject": f"Re: {contact.get('subject')}",
+                "inquiry_id": contact_id
+            }
+            
+            background_tasks.add_task(
+                send_admin_notification_email,
+                email_service,
+                admin_variables
+            )
+        except Exception as email_error:
+            print(f"Email setup error (non-critical): {email_error}")
+            # Continue without failing the contact form submission
         
         return {
             "message": "Thank you for your inquiry! We'll get back to you within 24 hours.",
