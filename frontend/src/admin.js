@@ -4,6 +4,7 @@ import AnalyticsDashboard from './components/AnalyticsDashboard';
 import AdminUserManagement from './components/AdminUserManagement';
 import ContentManager from './components/ContentManager';
 import AdminSettings from './components/AdminSettings';
+import EmailSettingsManager from './components/ui/EmailSettingsManager';
 import { 
   BarChart3, Users, Package, Settings, CreditCard, Globe, 
   Plus, Edit, Trash2, Eye, Search, Filter, Download,
