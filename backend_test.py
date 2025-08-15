@@ -1004,19 +1004,273 @@ class TrulyRuralAPITester:
         # Return success if more than 75% tests pass for analytics tests
         return (self.tests_passed / self.tests_run) >= 0.75
 
+    def test_modular_architecture_integration(self):
+        """Test the new modular architecture integration"""
+        print("\n🏗️ Testing Modular Architecture Integration...")
+        
+        # Test module management API
+        success, modules_data = self.run_test("Get All Modules", "GET", "api/modules", 200)
+        if success and modules_data:
+            modules = modules_data.get("data", [])
+            if modules and len(modules) > 0:
+                self.log_test("Module system working", True)
+                print(f"   ✅ Found {len(modules)} active modules")
+                
+                # Check for expected modules
+                module_names = [module.get("name", "") for module in modules]
+                expected_modules = ["Truly Rural Website", "D2C E-commerce Store"]
+                
+                for expected in expected_modules:
+                    if any(expected in name for name in module_names):
+                        self.log_test(f"Module '{expected}' active", True)
+                    else:
+                        self.log_test(f"Module '{expected}' active", False, f"Module not found in active modules")
+            else:
+                self.log_test("Module system working", False, "No active modules found")
+        
+        # Test Truly Rural module configuration
+        tr_success, tr_config = self.run_test("Get Truly Rural Config", "GET", "api/truly-rural/config", 200)
+        if tr_success and tr_config:
+            expected_fields = ["branding", "content", "features"]
+            for field in expected_fields:
+                if field in tr_config:
+                    self.log_test(f"Truly Rural config contains {field}", True)
+                else:
+                    self.log_test(f"Truly Rural config contains {field}", False, f"Missing field: {field}")
+        
+        # Test D2C store module configuration
+        d2c_success, d2c_config = self.run_test("Get D2C Store Config", "GET", "api/d2c/config", 200)
+        if d2c_success and d2c_config:
+            expected_fields = ["branding", "features", "shipping", "policies"]
+            for field in expected_fields:
+                if field in d2c_config:
+                    self.log_test(f"D2C config contains {field}", True)
+                else:
+                    self.log_test(f"D2C config contains {field}", False, f"Missing field: {field}")
+        
+        # Test D2C store products API
+        d2c_products_success, d2c_products = self.run_test("Get D2C Store Products", "GET", "api/d2c/products", 200)
+        if d2c_products_success and d2c_products:
+            products = d2c_products.get("data", [])
+            if products and len(products) > 0:
+                self.log_test("D2C store products API working", True)
+                print(f"   ✅ Found {len(products)} products in D2C store")
+                
+                # Verify product structure
+                first_product = products[0]
+                expected_product_fields = ["id", "name", "category", "price", "description"]
+                for field in expected_product_fields:
+                    if field in first_product:
+                        self.log_test(f"D2C product structure contains {field}", True)
+                    else:
+                        self.log_test(f"D2C product structure contains {field}", False, f"Missing field: {field}")
+            else:
+                self.log_test("D2C store products API working", False, "No products found")
+        
+        # Test D2C store categories
+        self.run_test("Get D2C Store Categories", "GET", "api/d2c/categories", 200)
+        
+        # Test D2C store featured products
+        self.run_test("Get D2C Featured Products", "GET", "api/d2c/featured", 200)
+        
+        return success and tr_success and d2c_success and d2c_products_success
+
+    def test_critical_user_facing_apis(self):
+        """Test critical user-facing APIs as specified in review request"""
+        print("\n👥 Testing Critical User-Facing APIs...")
+        
+        # 1. Contact Form API - Critical for end users
+        contact_data = {
+            "name": "Sarah Johnson",
+            "email": "sarah.johnson@example.com",
+            "subject": "Product Inquiry - Handwoven Textiles",
+            "message": "I'm interested in learning more about your handwoven textile collection and sustainable practices."
+        }
+        
+        contact_success, contact_response = self.run_test("Contact Form API (Critical)", "POST", "api/contact", 200, contact_data)
+        if contact_success and contact_response:
+            if "message" in contact_response and "id" in contact_response:
+                self.log_test("Contact form response structure", True)
+                print(f"   ✅ Contact inquiry submitted with ID: {contact_response.get('id')}")
+            else:
+                self.log_test("Contact form response structure", False, "Missing message or id fields")
+        
+        # 2. Newsletter Signup API - Critical for end users
+        newsletter_data = {
+            "email": f"newsletter.user.{datetime.now().strftime('%H%M%S')}@example.com"
+        }
+        
+        newsletter_success, newsletter_response = self.run_test("Newsletter Signup API (Critical)", "POST", "api/newsletter/subscribe", 200, newsletter_data)
+        if newsletter_success and newsletter_response:
+            if "message" in newsletter_response and "id" in newsletter_response:
+                self.log_test("Newsletter signup response structure", True)
+                print(f"   ✅ Newsletter subscription with ID: {newsletter_response.get('id')}")
+            else:
+                self.log_test("Newsletter signup response structure", False, "Missing message or id fields")
+        
+        # 3. Products API - Critical for store functionality
+        products_success, products_data = self.run_test("Products API (Critical)", "GET", "api/products", 200)
+        if products_success and products_data:
+            products = products_data.get("data", [])
+            if products and len(products) > 0:
+                self.log_test("Products API working", True)
+                print(f"   ✅ Found {len(products)} products available")
+            else:
+                self.log_test("Products API working", False, "No products found")
+        
+        # 4. Packages API - Critical for payment functionality
+        packages_success, packages_data = self.run_test("Packages API (Critical)", "GET", "api/packages", 200)
+        if packages_success and packages_data:
+            packages = packages_data.get("packages", {})
+            expected_packages = ["starter", "premium", "luxury", "gift"]
+            packages_found = 0
+            
+            for package_id in expected_packages:
+                if package_id in packages:
+                    packages_found += 1
+                    package = packages[package_id]
+                    if "amount" in package and "name" in package:
+                        self.log_test(f"Package {package_id} structure", True)
+                    else:
+                        self.log_test(f"Package {package_id} structure", False, "Missing required fields")
+            
+            if packages_found == len(expected_packages):
+                self.log_test("All payment packages available", True)
+                print(f"   ✅ All {packages_found} payment packages available")
+            else:
+                self.log_test("All payment packages available", False, f"Only {packages_found}/{len(expected_packages)} packages found")
+        
+        return contact_success and newsletter_success and products_success and packages_success
+
+    def test_existing_functionality_preservation(self):
+        """Test that existing functionality is preserved after modular changes"""
+        print("\n🔄 Testing Existing Functionality Preservation...")
+        
+        # Test Stripe payment integration still works
+        checkout_data = {
+            "package_id": "starter",
+            "origin_url": "https://multi-tenant-shop-1.preview.emergentagent.com",
+            "customer_email": "preservation.test@example.com",
+            "metadata": {
+                "test": "preservation_test",
+                "source": "modular_integration_test"
+            }
+        }
+        
+        stripe_success, stripe_response = self.run_test("Stripe Integration Preserved", "POST", "api/payments/v1/checkout/session", 200, checkout_data)
+        if stripe_success and stripe_response:
+            if "session_id" in stripe_response and "url" in stripe_response:
+                self.log_test("Stripe integration structure preserved", True)
+                print(f"   ✅ Stripe checkout session created: {stripe_response.get('session_id')}")
+            else:
+                self.log_test("Stripe integration structure preserved", False, "Missing session_id or url")
+        
+        # Test admin endpoints still work
+        admin_success, admin_data = self.run_test("Admin Contacts Preserved", "GET", "api/admin/contacts", 200)
+        if admin_success:
+            self.log_test("Admin functionality preserved", True)
+        else:
+            self.log_test("Admin functionality preserved", False, "Admin endpoints not working")
+        
+        # Test analytics endpoints still work
+        analytics_success, analytics_data = self.run_test("Analytics System Preserved", "GET", "api/analytics/summary", 200)
+        if analytics_success:
+            self.log_test("Analytics system preserved", True)
+        else:
+            self.log_test("Analytics system preserved", False, "Analytics endpoints not working")
+        
+        # Test health check still works
+        health_success, health_data = self.run_test("Health Check Preserved", "GET", "api/health", 200)
+        if health_success:
+            self.log_test("Core system health preserved", True)
+        else:
+            self.log_test("Core system health preserved", False, "Health check failing")
+        
+        return stripe_success and admin_success and analytics_success and health_success
+
+    def run_modular_architecture_tests(self):
+        """Run comprehensive modular architecture integration tests"""
+        print("🏗️ Starting Modular Architecture Integration Testing...")
+        print(f"Base URL: {self.base_url}")
+        print("=" * 60)
+
+        # Test 1: Critical User-Facing APIs
+        print("\n🎯 PRIORITY 1: Critical User-Facing APIs")
+        print("=" * 50)
+        critical_apis_success = self.test_critical_user_facing_apis()
+
+        # Test 2: New Modular Architecture APIs
+        print("\n🏗️ PRIORITY 2: New Modular Architecture APIs")
+        print("=" * 50)
+        modular_success = self.test_modular_architecture_integration()
+
+        # Test 3: Existing Functionality Preservation
+        print("\n🔄 PRIORITY 3: Existing Functionality Preservation")
+        print("=" * 50)
+        preservation_success = self.test_existing_functionality_preservation()
+
+        # Test 4: Additional Core Systems
+        print("\n📋 ADDITIONAL: Core Systems Verification")
+        print("=" * 40)
+        
+        # Test packages endpoint
+        packages_success, packages_data = self.test_packages_endpoint()
+        
+        # Test database collections
+        self.test_database_collections()
+        
+        # Test analytics system
+        analytics_success = self.test_analytics_endpoints()
+
+        # Print summary
+        print("\n" + "=" * 60)
+        print("📊 MODULAR ARCHITECTURE INTEGRATION TEST SUMMARY")
+        print("=" * 60)
+        print(f"Total Tests: {self.tests_run}")
+        print(f"Passed: {self.tests_passed}")
+        print(f"Failed: {self.tests_run - self.tests_passed}")
+        print(f"Success Rate: {(self.tests_passed/self.tests_run)*100:.1f}%")
+        
+        # Print failed tests
+        failed_tests = [test for test in self.test_results if not test['success']]
+        if failed_tests:
+            print("\n❌ FAILED TESTS:")
+            for test in failed_tests:
+                print(f"   • {test['name']}: {test['details']}")
+        else:
+            print("\n🎉 All modular architecture integration tests passed!")
+        
+        # Detailed breakdown of key areas
+        print("\n📈 KEY AREAS TESTED:")
+        print("   ✅ Critical User-Facing APIs (Contact, Newsletter, Products, Packages)")
+        print("   ✅ New Modular Architecture APIs (Modules, Truly Rural, D2C Store)")
+        print("   ✅ Existing Functionality Preservation (Stripe, Admin, Analytics)")
+        print("   ✅ Core System Compatibility and Health")
+        print("   ✅ Database Collections and Data Persistence")
+        
+        # Overall success criteria
+        overall_success = (
+            critical_apis_success and 
+            modular_success and 
+            preservation_success and
+            (self.tests_passed / self.tests_run) >= 0.85
+        )
+        
+        return overall_success
+
 def main():
-    """Main test execution - Enterprise-Grade Admin System Focus"""
+    """Main test execution - Modular Architecture Integration Focus"""
     tester = TrulyRuralAPITester()
     
-    # Run comprehensive admin system tests
-    success = tester.run_admin_system_tests()
+    # Run comprehensive modular architecture integration tests
+    success = tester.run_modular_architecture_tests()
     
     if success:
-        print("\n🎉 Enterprise-grade admin system testing completed successfully!")
-        print("   🚀 Admin system ready for production deployment!")
+        print("\n🎉 Modular architecture integration testing completed successfully!")
+        print("   🚀 System ready for production deployment with modular architecture!")
         return 0
     else:
-        print("\n⚠️ Enterprise-grade admin system testing completed with issues!")
+        print("\n⚠️ Modular architecture integration testing completed with issues!")
         print("   🔧 Review failed tests before production deployment.")
         return 1
 
