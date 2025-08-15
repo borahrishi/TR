@@ -125,7 +125,7 @@ class D2CStoreModule(BaseModule):
         async def get_store_products(category: Optional[str] = None, search: Optional[str] = None):
             """Get store products with filtering"""
             try:
-                if hasattr(self, 'database') and self.database:
+                if hasattr(self, 'database') and self.database is not None:
                     # Build query filter
                     query_filter = {}
                     if category and category != "all":
