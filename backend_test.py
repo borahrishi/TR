@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Dict, Any
 
 class TrulyRuralAPITester:
-    def __init__(self, base_url="https://multi-tenant-shop-1.preview.emergentagent.com"):
+    def __init__(self, base_url="https://d2c-multisite.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0
@@ -231,7 +231,7 @@ class TrulyRuralAPITester:
         # Test checkout session creation with valid package
         checkout_data = {
             "package_id": "starter",
-            "origin_url": "https://multi-tenant-shop-1.preview.emergentagent.com",
+            "origin_url": "https://d2c-multisite.preview.emergentagent.com",
             "customer_email": "test.customer@example.com",
             "metadata": {
                 "test": "true",
@@ -264,7 +264,7 @@ class TrulyRuralAPITester:
         # Test with invalid package ID
         invalid_checkout_data = {
             "package_id": "invalid_package",
-            "origin_url": "https://multi-tenant-shop-1.preview.emergentagent.com"
+            "origin_url": "https://d2c-multisite.preview.emergentagent.com"
         }
         
         # This should return 400 error
@@ -1149,7 +1149,7 @@ class TrulyRuralAPITester:
         # Test Stripe payment integration still works
         checkout_data = {
             "package_id": "starter",
-            "origin_url": "https://multi-tenant-shop-1.preview.emergentagent.com",
+            "origin_url": "https://d2c-multisite.preview.emergentagent.com",
             "customer_email": "preservation.test@example.com",
             "metadata": {
                 "test": "preservation_test",
