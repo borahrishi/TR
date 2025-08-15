@@ -127,11 +127,11 @@ export const ModuleProvider = ({ children }) => {
       type: 'feature',
       dependencies: [],
       components: {
-        AnalyticsDashboard: () => import('../components/AnalyticsDashboard'),
-        EventTracker: () => import('../components/EventTracker')
+        AnalyticsDashboard: () => <div>Analytics Dashboard</div>,
+        EventTracker: () => <div>Event Tracker Component</div>
       },
       hooks: {
-        useAnalytics: () => import('../hooks/useAnalytics')
+        useAnalytics: () => ({ track: () => {}, getData: () => {} })
       }
     });
 
