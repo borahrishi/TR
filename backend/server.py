@@ -1097,8 +1097,8 @@ async def submit_contact_form(contact: dict, background_tasks: BackgroundTasks):
         await db.contact_inquiries.insert_one(contact_data)
         
         # Track analytics event
-        await analytics_service.track_event(
-            event_type="contact_form_submission",
+        await track_user_event(
+            event_type=EventType.CONTACT_FORM_SUBMITTED,
             properties={
                 "contact_id": contact_id,
                 "subject": contact.get("subject"),
