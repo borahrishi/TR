@@ -4,7 +4,7 @@ Handles all email sending with admin-configurable settings
 """
 
 from fastapi import HTTPException
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 import uuid
