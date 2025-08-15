@@ -234,16 +234,31 @@ export const ModuleProvider = ({ children }) => {
       const websites = moduleRegistry.getAllWebsites();
       for (const website of websites) {
         try {
-          const response = await fetch(`${backendUrl}/api/${website.type === 'main_site' ? 'truly-rural' : website.type === 'd2c_store' ? 'd2c' : 'admin'}/config`);
+          // Add timeout to fetch request
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+          
+          const response = await fetch(`${backendUrl}/api/${website.type === 'main_site' ? 'truly-rural' : website.type === 'd2c_store' ? 'd2c' : 'admin'}/config`, {
+            signal: controller.signal
+          });
+          
+          clearTimeout(timeoutId);
+          
           if (response.ok) {
             const config = await response.json();
             setModuleConfig(prev => ({
               ...prev,
               [website.id]: config
             }));
+          } else {
+            console.warn(`Config API returned ${response.status} for ${website.id}`);
           }
         } catch (error) {
-          console.warn(`Failed to load config for ${website.id}:`, error);
+          if (error.name === 'AbortError') {
+            console.warn(`Config loading timeout for ${website.id}`);
+          } else {
+            console.warn(`Failed to load config for ${website.id}:`, error);
+          }
         }
       }
     } catch (error) {
