@@ -1118,41 +1118,130 @@ async def track_custom_event(
 @app.post("/api/contact", tags=["Contact"])
 @add_endpoint_docs(
     summary="Submit Contact Form",
-    description="Submit a contact form inquiry. All submissions are tracked for analytics and admin management.",
+    description="Submit a contact form inquiry with automatic email notifications",
     tags=["Contact"],
     responses=COMMON_RESPONSES
 )
-async def submit_contact_form(inquiry: ContactInquiry, request: Request):
-    """Submit a contact form inquiry with analytics tracking"""
+async def submit_contact_form(contact: dict, background_tasks: BackgroundTasks):
+    """Submit contact form with enhanced email functionality"""
     try:
         db = await get_database()
+        contact_id = str(uuid.uuid4())
         
-        # Convert Pydantic model to dict
-        inquiry_dict = inquiry.model_dump()
+        # Save to database
+        contact_data = {
+            "id": contact_id,
+            "name": contact.get("name"),
+            "email": contact.get("email"),
+            "subject": contact.get("subject"),
+            "message": contact.get("message"),
+            "status": "new",
+            "website_id": "truly_rural",  # This could be dynamic based on request
+            "created_at": datetime.now(timezone.utc)
+        }
         
-        # Insert into database
-        result = await db.contact_inquiries.insert_one(inquiry_dict)
+        await db.contact_inquiries.insert_one(contact_data)
         
-        if result.inserted_id:
-            # Track analytics event
-            await track_user_event(
-                event_type=EventType.CONTACT_FORM_SUBMITTED,
-                properties={
-                    "subject": inquiry.subject,
-                    "inquiry_id": inquiry.id
-                },
-                request=request
-            )
-            
-            # Track business metric
-            await track_business_event("contact_form_submission", 1)
-            
-            return {"message": "Contact inquiry submitted successfully", "id": inquiry.id}
-        else:
-            raise HTTPException(status_code=500, detail="Failed to save contact inquiry")
-            
+        # Track analytics event
+        await analytics_service.track_event(
+            event_type="contact_form_submission",
+            properties={
+                "contact_id": contact_id,
+                "subject": contact.get("subject"),
+                "user_email": contact.get("email")
+            }
+        )
+        
+        # Get email and configuration services
+        email_service = get_email_service(db)
+        config_service = get_config_service(db)
+        
+        # Initialize services if not done
+        await email_service.initialize_default_templates("truly_rural")
+        await config_service.initialize_default_configs("truly_rural")
+        
+        # Get website configuration for email variables
+        website_config = await config_service.get_merged_config("truly_rural")
+        branding = website_config.get("branding", {})
+        
+        # Prepare email variables
+        email_variables = {
+            "company_name": branding.get("company_name", "Truly Rural"),
+            "customer_name": contact.get("name"),
+            "subject": contact.get("subject"),
+            "message": contact.get("message"),
+            "website_url": website_config.get("website_url", "https://trulyrural.com"),
+            "company_address": branding.get("company_address", "")
+        }
+        
+        # Send confirmation email to customer in background
+        background_tasks.add_task(
+            send_customer_confirmation_email,
+            email_service,
+            contact.get("email"),
+            email_variables
+        )
+        
+        # Send notification email to admin in background
+        admin_variables = {
+            **email_variables,
+            "customer_email": contact.get("email"),
+            "received_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "website_id": "truly_rural",
+            "reply_subject": f"Re: {contact.get('subject')}",
+            "inquiry_id": contact_id
+        }
+        
+        background_tasks.add_task(
+            send_admin_notification_email,
+            email_service,
+            admin_variables
+        )
+        
+        return {
+            "message": "Thank you for your inquiry! We'll get back to you within 24 hours.",
+            "id": contact_id,
+            "status": "received"
+        }
+        
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to submit contact inquiry: {str(e)}")
+        print(f"Contact form error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to submit contact form")
+
+async def send_customer_confirmation_email(email_service, customer_email: str, variables: dict):
+    """Background task to send customer confirmation email"""
+    try:
+        await email_service.send_email(
+            website_id="truly_rural",
+            to_email=customer_email,
+            template_type="contact_confirmation",
+            variables=variables,
+            to_name=variables.get("customer_name")
+        )
+        print(f"Confirmation email sent to: {customer_email}")
+    except Exception as e:
+        print(f"Failed to send confirmation email: {e}")
+
+async def send_admin_notification_email(email_service, variables: dict):
+    """Background task to send admin notification email"""
+    try:
+        # Get admin email from configuration
+        config_service = get_config_service(email_service.database)
+        email_config = await config_service.get_config("truly_rural", "email")
+        
+        admin_emails = email_config.get("contact_recipients", ["admin@trulyrural.com"])
+        
+        for admin_email in admin_emails:
+            await email_service.send_email(
+                website_id="truly_rural",
+                to_email=admin_email,
+                template_type="contact_internal_notification",
+                variables=variables
+            )
+        
+        print(f"Admin notification emails sent to: {admin_emails}")
+    except Exception as e:
+        print(f"Failed to send admin notification: {e}")
 
 @app.post("/api/newsletter/subscribe", tags=["Contact"])
 @add_endpoint_docs(
