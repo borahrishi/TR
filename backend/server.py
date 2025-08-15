@@ -1592,7 +1592,219 @@ async def update_user_points(user_id: str, points_data: Dict[str, int]):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to update points: {str(e)}")
 
-# Error handlers
+# Email Configuration Management API Endpoints
+
+@app.get("/api/admin/email-settings/{website_id}", tags=["Admin"])
+@add_endpoint_docs(
+    summary="Get Email Settings",
+    description="Get email configuration for a website",
+    tags=["Admin"],
+    responses=COMMON_RESPONSES
+)
+async def get_email_settings(website_id: str):
+    """Get email settings for a website"""
+    try:
+        db = await get_database()
+        config_service = get_config_service(db)
+        
+        # Get email configuration
+        email_config = await config_service.get_config(website_id, "email")
+        
+        return {
+            "config": email_config or {},
+            "website_id": website_id
+        }
+    except Exception as e:
+        print(f"Error getting email settings: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get email settings")
+
+@app.post("/api/admin/email-settings/{website_id}", tags=["Admin"])
+@add_endpoint_docs(
+    summary="Save Email Settings",
+    description="Save email configuration for a website",
+    tags=["Admin"],
+    responses=COMMON_RESPONSES
+)
+async def save_email_settings(website_id: str, settings: dict):
+    """Save email settings for a website"""
+    try:
+        db = await get_database()
+        config_service = get_config_service(db)
+        email_service = get_email_service(db)
+        
+        # Save email configuration
+        config = settings.get("config", {})
+        success = await config_service.update_config(website_id, "email", config)
+        
+        if success:
+            # Also save to email_configs collection for email service
+            from email_service import EmailConfig
+            email_config = EmailConfig(
+                website_id=website_id,
+                api_key=config.get("sendgrid_api_key"),
+                sender_email=config.get("sender_email", ""),
+                sender_name=config.get("sender_name", ""),
+                reply_to=config.get("reply_to")
+            )
+            await email_service.save_email_config(email_config)
+            
+            return {"message": "Email settings saved successfully"}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to save email settings")
+            
+    except Exception as e:
+        print(f"Error saving email settings: {e}")
+        raise HTTPException(status_code=500, detail="Failed to save email settings")
+
+@app.get("/api/admin/email-templates/{website_id}", tags=["Admin"])
+@add_endpoint_docs(
+    summary="Get Email Templates",
+    description="Get email templates for a website",
+    tags=["Admin"],
+    responses=COMMON_RESPONSES
+)
+async def get_email_templates(website_id: str):
+    """Get email templates for a website"""
+    try:
+        db = await get_database()
+        
+        templates_cursor = db.email_templates.find({"website_id": website_id})
+        templates_list = await templates_cursor.to_list(length=None)
+        
+        # Convert MongoDB documents
+        formatted_templates = []
+        for template in templates_list:
+            template.pop('_id', None)
+            formatted_templates.append(template)
+        
+        return {
+            "templates": formatted_templates,
+            "website_id": website_id
+        }
+    except Exception as e:
+        print(f"Error getting email templates: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get email templates")
+
+@app.post("/api/admin/test-email", tags=["Admin"])
+@add_endpoint_docs(
+    summary="Send Test Email",
+    description="Send a test email to verify configuration",
+    tags=["Admin"],
+    responses=COMMON_RESPONSES
+)
+async def send_test_email(test_data: dict, background_tasks: BackgroundTasks):
+    """Send test email to verify configuration"""
+    try:
+        db = await get_database()
+        email_service = get_email_service(db)
+        config_service = get_config_service(db)
+        
+        website_id = test_data.get("website_id", "truly_rural")
+        test_email = test_data.get("email")
+        
+        if not test_email:
+            raise HTTPException(status_code=400, detail="Email address required")
+        
+        # Initialize services
+        await email_service.initialize_default_templates(website_id)
+        await config_service.initialize_default_configs(website_id)
+        
+        # Get website configuration
+        website_config = await config_service.get_merged_config(website_id)
+        branding = website_config.get("branding", {})
+        
+        # Test email variables
+        test_variables = {
+            "company_name": branding.get("company_name", "Test Company"),
+            "customer_name": "Test User",
+            "subject": "Email Configuration Test",
+            "message": "This is a test message to verify your email configuration is working correctly. If you receive this email, your settings are properly configured!",
+            "website_url": website_config.get("website_url", "https://example.com"),
+            "company_address": branding.get("company_address", "Test Address")
+        }
+        
+        # Send test email in background
+        background_tasks.add_task(
+            send_test_email_task,
+            email_service,
+            test_email,
+            test_variables,
+            website_id
+        )
+        
+        return {
+            "message": "Test email queued for delivery",
+            "status": "sent"
+        }
+        
+    except Exception as e:
+        print(f"Error sending test email: {e}")
+        raise HTTPException(status_code=500, detail="Failed to send test email")
+
+async def send_test_email_task(email_service, test_email: str, variables: dict, website_id: str):
+    """Background task to send test email"""
+    try:
+        await email_service.send_email(
+            website_id=website_id,
+            to_email=test_email,
+            template_type="contact_confirmation",
+            variables=variables,
+            to_name="Test User"
+        )
+        print(f"Test email sent to: {test_email}")
+    except Exception as e:
+        print(f"Failed to send test email: {e}")
+
+# Website Configuration Management API
+
+@app.get("/api/admin/website-config/{website_id}", tags=["Admin"])
+@add_endpoint_docs(
+    summary="Get Website Configuration",
+    description="Get all configuration settings for a website",
+    tags=["Admin"],
+    responses=COMMON_RESPONSES
+)
+async def get_website_config(website_id: str):
+    """Get website configuration"""
+    try:
+        db = await get_database()
+        config_service = get_config_service(db)
+        
+        # Get all configurations
+        all_configs = await config_service.get_all_configs(website_id)
+        
+        return {
+            "website_id": website_id,
+            "configurations": all_configs
+        }
+    except Exception as e:
+        print(f"Error getting website config: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get website configuration")
+
+@app.post("/api/admin/website-config/{website_id}/{category}", tags=["Admin"])
+@add_endpoint_docs(
+    summary="Update Website Configuration",
+    description="Update configuration settings for a specific category",
+    tags=["Admin"],
+    responses=COMMON_RESPONSES
+)
+async def update_website_config(website_id: str, category: str, settings: dict):
+    """Update website configuration for a specific category"""
+    try:
+        db = await get_database()
+        config_service = get_config_service(db)
+        
+        # Update configuration
+        success = await config_service.update_config(website_id, category, settings)
+        
+        if success:
+            return {"message": f"{category.title()} configuration updated successfully"}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to update configuration")
+            
+    except Exception as e:
+        print(f"Error updating website config: {e}")
+        raise HTTPException(status_code=500, detail="Failed to update configuration")
 @app.exception_handler(404)
 async def not_found_handler(request, exc):
     return JSONResponse(
