@@ -160,7 +160,7 @@ class D2CStoreModule(BaseModule):
         async def get_store_categories():
             """Get product categories"""
             try:
-                if hasattr(self, 'database') and self.database:
+                if hasattr(self, 'database') and self.database is not None:
                     # Get unique categories from products
                     categories = await self.database.products.distinct("category")
                     return {"data": categories}
