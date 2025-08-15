@@ -28,7 +28,7 @@ class EmailConfig(BaseModel):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class EmailTemplate(BaseModel):
-    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     type: str  # contact_confirmation, newsletter_welcome, etc.
     subject: str
@@ -37,7 +37,7 @@ class EmailTemplate(BaseModel):
     variables: List[str] = []  # List of variables used in template
     website_id: str
     is_active: bool = True
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class EmailDeliveryError(Exception):
     pass
