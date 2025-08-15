@@ -329,6 +329,25 @@ async def startup_event():
     await admin_core_service.initialize(db)
     await content_manager_service.initialize(db)
     
+    # Initialize module system
+    await module_registry.initialize(db)
+    
+    # Register modules
+    module_registry.register_module("truly_rural", truly_rural_module)
+    module_registry.register_module("d2c_store", d2c_store_module)
+    
+    # Register templates
+    module_registry.register_website_template("truly_rural_template", truly_rural_template)
+    module_registry.register_website_template("d2c_store_template", d2c_store_template)
+    
+    # Initialize modules
+    await truly_rural_module.initialize(db)
+    await d2c_store_module.initialize(db)
+    
+    # Activate modules
+    await module_registry.activate_module("truly_rural")
+    await module_registry.activate_module("d2c_store")
+    
     # Setup default websites and settings
     await admin_core_service.setup_default_websites()
     await admin_core_service.setup_default_settings()
