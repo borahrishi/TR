@@ -554,6 +554,8 @@ const AdminDashboard = () => {
 
           {activeTab === 'websites' && <WebsiteContent />}
 
+          {activeTab === 'email' && <EmailSettingsManager />}
+
           {activeTab === 'settings' && <AdminSettings />}
         </div>
       </div>
