@@ -31,6 +31,10 @@ from module_system import module_registry
 from truly_rural_module import truly_rural_module, truly_rural_template
 from d2c_store_module import d2c_store_module, d2c_store_template
 
+# Email and Configuration system imports
+from email_service import get_email_service, EmailDeliveryError
+from configuration_service import get_config_service
+
 # Initialize FastAPI app with comprehensive configuration
 app = FastAPI(
     title="Truly Rural D2C Platform API",
