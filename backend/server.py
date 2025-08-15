@@ -1281,13 +1281,17 @@ async def subscribe_newsletter(newsletter: dict, background_tasks: BackgroundTas
             "preferences_url": f"{website_config.get('website_url', '')}/preferences?token={subscription_id}"
         }
         
-        # Send welcome email in background
-        background_tasks.add_task(
-            send_newsletter_welcome_email,
-            email_service,
-            newsletter.get("email"),
-            email_variables
-        )
+        # Send welcome email in background (optional - don't fail if email fails)
+        try:
+            background_tasks.add_task(
+                send_newsletter_welcome_email,
+                email_service,
+                newsletter.get("email"),
+                email_variables
+            )
+        except Exception as email_error:
+            print(f"Email setup error (non-critical): {email_error}")
+            # Continue without failing the newsletter subscription
         
         return {
             "message": "Welcome to our community! Check your email for a special welcome message.",
