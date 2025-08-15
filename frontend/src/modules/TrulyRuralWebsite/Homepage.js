@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useModule } from '../ModuleSystem';
 import { ChevronRight, Heart, Users, Globe, Award, ArrowRight } from 'lucide-react';
+import ContactForm from '../../components/ui/ContactForm';
+import NewsletterSignup from '../../components/ui/NewsletterSignup';
 
 const TrulyRuralHomepage = () => {
   const { moduleConfig, activeWebsite } = useModule();
