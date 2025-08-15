@@ -324,7 +324,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Enterprise-grade admin system"
+    - "Modular architecture backend integration"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
