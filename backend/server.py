@@ -47,6 +47,10 @@ configure_api_documentation(app)
 # Include admin router
 app.include_router(get_admin_router())
 
+# Include module routers
+app.include_router(truly_rural_module.get_router(), prefix="/api/truly-rural", tags=["Truly Rural"])
+app.include_router(d2c_store_module.get_router(), prefix="/api/d2c", tags=["D2C Store"])
+
 # Add middleware in correct order (last added = first executed)
 app.add_middleware(AnalyticsMiddleware)
 app.add_middleware(CORSAndSecurityMiddleware)
