@@ -233,7 +233,7 @@ class ModuleRegistry:
     async def get_active_modules(self) -> List[Module]:
         """Get all active modules"""
         try:
-            if self.database:
+            if self.database is not None:
                 modules_cursor = self.database.modules.find({"status": ModuleStatus.ACTIVE})
                 modules_list = await modules_cursor.to_list(length=None)
                 
