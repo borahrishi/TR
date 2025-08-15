@@ -6,7 +6,7 @@ import ContentManager from './components/ContentManager';
 import AdminSettings from './components/AdminSettings';
 import EmailSettingsManager from './components/ui/EmailSettingsManager';
 import { 
-  BarChart3, Users, Package, Settings, CreditCard, Globe, 
+  BarChart3, Users, Package, Settings, CreditCard, Globe, Mail,
   Plus, Edit, Trash2, Eye, Search, Filter, Download,
   TrendingUp, DollarSign, ShoppingCart, Award, Bell, Menu, X, Activity,
   FileText, Building, Shield, Zap, UserPlus, Layout, Palette
