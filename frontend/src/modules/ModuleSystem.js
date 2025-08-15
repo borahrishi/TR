@@ -142,8 +142,8 @@ export const ModuleProvider = ({ children }) => {
       type: 'feature',
       dependencies: ['analytics'],
       components: {
-        PaymentGateway: () => import('../components/PaymentGateway'),
-        CheckoutForm: () => import('../components/CheckoutForm')
+        PaymentGateway: () => <div>Payment Gateway Component</div>,
+        CheckoutForm: () => <div>Checkout Form Component</div>
       }
     });
 
