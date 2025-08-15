@@ -1492,6 +1492,45 @@ async def internal_error_handler(request, exc):
         content={"detail": "Internal server error"}
     )
 
+# Module System API Endpoints
+
+@app.get("/api/modules", tags=["Modules"])
+@add_endpoint_docs(
+    summary="Get All Modules",
+    description="Retrieve all installed and active modules in the system",
+    tags=["Modules"],
+    responses=COMMON_RESPONSES
+)
+async def get_all_modules():
+    """Get all modules"""
+    try:
+        active_modules = await module_registry.get_active_modules()
+        return {
+            "data": [module.model_dump() for module in active_modules],
+            "count": len(active_modules)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch modules: {str(e)}")
+
+@app.get("/api/modules/{module_id}/config", tags=["Modules"])
+@add_endpoint_docs(
+    summary="Get Module Configuration",
+    description="Retrieve configuration for a specific module",
+    tags=["Modules"],
+    responses=COMMON_RESPONSES
+)
+async def get_module_config(module_id: str):
+    """Get module configuration"""
+    try:
+        if module_id == "truly_rural":
+            return await truly_rural_module.router.routes[0].endpoint()
+        elif module_id == "d2c_store":
+            return await d2c_store_module.router.routes[0].endpoint()
+        else:
+            raise HTTPException(status_code=404, detail="Module not found")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch module config: {str(e)}")
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
