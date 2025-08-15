@@ -103,7 +103,7 @@ class TrulyRuralModule(BaseModule):
             """Get content for a specific section"""
             try:
                 # Get from database if available
-                if hasattr(self, 'database') and self.database:
+                if hasattr(self, 'database') and self.database is not None:
                     content = await self.database.company_info.find_one({"section": section})
                     if content:
                         content.pop('_id', None)
