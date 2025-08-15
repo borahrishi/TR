@@ -19,7 +19,7 @@ const ContentManager = () => {
     text: { icon: Type, label: 'Text Block', color: 'text-blue-600' },
     image: { icon: ImageIcon, label: 'Image', color: 'text-green-600' },
     video: { icon: Video, label: 'Video', color: 'text-purple-600' },
-    button: { icon: Button, label: 'Button', color: 'text-orange-600' },
+    button: { icon: Plus, label: 'Button', color: 'text-orange-600' },
     hero_section: { icon: Layout, label: 'Hero Section', color: 'text-indigo-600' },
     feature_grid: { icon: Grid, label: 'Feature Grid', color: 'text-emerald-600' },
     testimonial: { icon: Star, label: 'Testimonial', color: 'text-yellow-600' },
