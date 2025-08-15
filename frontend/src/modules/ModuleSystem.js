@@ -86,6 +86,12 @@ export const ModuleProvider = ({ children }) => {
   }, []);
 
   const initializeModules = async () => {
+    // Set overall initialization timeout
+    const initTimeout = setTimeout(() => {
+      console.warn('Module initialization timeout - continuing with basic setup');
+      setLoading(false);
+    }, 10000); // 10 second overall timeout
+    
     try {
       // Register core modules
       registerCoreModules();
@@ -93,7 +99,7 @@ export const ModuleProvider = ({ children }) => {
       // Register website modules
       registerWebsiteModules();
       
-      // Load configuration from backend
+      // Load configuration from backend (with individual timeouts)
       await loadModuleConfiguration();
       
       // Set default active website
@@ -104,9 +110,11 @@ export const ModuleProvider = ({ children }) => {
         moduleRegistry.setActiveWebsite(defaultWebsite.id);
       }
       
+      clearTimeout(initTimeout);
       setLoading(false);
     } catch (error) {
       console.error('Failed to initialize modules:', error);
+      clearTimeout(initTimeout);
       setLoading(false);
     }
   };
