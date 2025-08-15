@@ -1225,46 +1225,114 @@ async def send_admin_notification_email(email_service, variables: dict):
 @app.post("/api/newsletter/subscribe", tags=["Contact"])
 @add_endpoint_docs(
     summary="Subscribe to Newsletter",
-    description="Subscribe to the newsletter for updates on new brands, impact stories, and exclusive features.",
+    description="Subscribe to newsletter with automatic welcome emails",
     tags=["Contact"],
     responses=COMMON_RESPONSES
 )
-async def subscribe_newsletter(newsletter: Newsletter, request: Request):
-    """Subscribe to newsletter with analytics tracking"""
+async def subscribe_newsletter(newsletter: dict, background_tasks: BackgroundTasks):
+    """Subscribe to newsletter with enhanced email functionality"""
     try:
         db = await get_database()
         
         # Check if email already exists
-        existing = await db.newsletter.find_one({"email": newsletter.email})
+        existing = await db.newsletter.find_one({"email": newsletter.get("email")})
         if existing:
-            return {"message": "Email already subscribed to newsletter"}
+            if existing.get("status") == "active":
+                return {
+                    "message": "You're already subscribed! Thank you for being part of our community.",
+                    "id": existing.get("id"),
+                    "status": "already_subscribed"
+                }
         
-        # Convert Pydantic model to dict
-        newsletter_dict = newsletter.model_dump()
+        # Create new subscription
+        subscription_id = str(uuid.uuid4())
+        subscription_data = {
+            "id": subscription_id,
+            "email": newsletter.get("email"),
+            "status": "active",
+            "website_id": "truly_rural",
+            "subscribed_at": datetime.now(timezone.utc)
+        }
         
-        # Insert into database
-        result = await db.newsletter.insert_one(newsletter_dict)
-        
-        if result.inserted_id:
-            # Track analytics event
-            await track_user_event(
-                event_type=EventType.NEWSLETTER_SUBSCRIBED,
-                properties={
-                    "email": newsletter.email,
-                    "subscription_id": newsletter.id
-                },
-                request=request
+        if existing:
+            # Reactivate existing subscription
+            await db.newsletter.update_one(
+                {"email": newsletter.get("email")},
+                {"$set": {"status": "active", "subscribed_at": datetime.now(timezone.utc)}}
             )
-            
-            # Track business metric
-            await track_business_event("newsletter_subscription", 1)
-            
-            return {"message": "Successfully subscribed to newsletter", "id": newsletter.id}
         else:
-            raise HTTPException(status_code=500, detail="Failed to subscribe to newsletter")
-            
+            # Insert new subscription
+            await db.newsletter.insert_one(subscription_data)
+        
+        # Track analytics event
+        await analytics_service.track_event(
+            event_type="newsletter_subscription",
+            properties={
+                "email": newsletter.get("email"),
+                "subscription_id": subscription_id
+            }
+        )
+        
+        # Get email and configuration services
+        email_service = get_email_service(db)
+        config_service = get_config_service(db)
+        
+        # Initialize services if not done
+        await email_service.initialize_default_templates("truly_rural")
+        await config_service.initialize_default_configs("truly_rural")
+        
+        # Get website configuration for email variables
+        website_config = await config_service.get_merged_config("truly_rural")
+        branding = website_config.get("branding", {})
+        social = website_config.get("social", {})
+        
+        # Prepare welcome email variables
+        email_variables = {
+            "company_name": branding.get("company_name", "Truly Rural"),
+            "customer_name": newsletter.get("email").split("@")[0].title(),  # Use email prefix as name
+            "subscriber_count": website_config.get("subscriber_count", 1000),
+            "website_url": website_config.get("website_url", "https://trulyrural.com"),
+            "artisan_count": website_config.get("artisan_count", 500),
+            "communities_helped": website_config.get("communities_helped", 50),
+            "social_facebook": social.get("facebook", ""),
+            "social_instagram": social.get("instagram", ""),
+            "social_twitter": social.get("twitter", ""),
+            "company_address": branding.get("company_address", ""),
+            "unsubscribe_url": f"{website_config.get('website_url', '')}/unsubscribe?token={subscription_id}",
+            "preferences_url": f"{website_config.get('website_url', '')}/preferences?token={subscription_id}"
+        }
+        
+        # Send welcome email in background
+        background_tasks.add_task(
+            send_newsletter_welcome_email,
+            email_service,
+            newsletter.get("email"),
+            email_variables
+        )
+        
+        return {
+            "message": "Welcome to our community! Check your email for a special welcome message.",
+            "id": subscription_id,
+            "status": "subscribed"
+        }
+        
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to subscribe to newsletter: {str(e)}")
+        print(f"Newsletter subscription error: {e}")
+        raise HTTPException(status_code=500, detail="Failed to subscribe to newsletter")
+
+async def send_newsletter_welcome_email(email_service, subscriber_email: str, variables: dict):
+    """Background task to send newsletter welcome email"""
+    try:
+        await email_service.send_email(
+            website_id="truly_rural",
+            to_email=subscriber_email,
+            template_type="newsletter_welcome",
+            variables=variables,
+            to_name=variables.get("customer_name")
+        )
+        print(f"Welcome email sent to: {subscriber_email}")
+    except Exception as e:
+        print(f"Failed to send welcome email: {e}")
 
 # Payment gateway management endpoints
 @app.get("/api/admin/payment-gateways")
