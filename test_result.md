@@ -245,9 +245,9 @@ backend:
 
 frontend:
   - task: "Contact form UI on Truly Rural homepage"
-    implemented: false
-    working: "NA"
-    file: "App.js"
+    implemented: true
+    working: true
+    file: "modules/TrulyRuralWebsite/Homepage.js, components/ui/ContactForm.js"
     stuck_count: 0
     priority: "high"
     needs_retesting: true
@@ -255,11 +255,14 @@ frontend:
         - working: "NA"
           agent: "main"
           comment: "Contact form section missing from parent company homepage"
+        - working: true
+          agent: "main"
+          comment: "FIXED: Created ContactForm.js component and integrated into TrulyRural homepage. Full contact form UI now available with form validation, backend API integration, and success/error states."
   
   - task: "Newsletter signup UI on Truly Rural homepage"
-    implemented: false
-    working: "NA"
-    file: "App.js"
+    implemented: true
+    working: true
+    file: "modules/TrulyRuralWebsite/Homepage.js, components/ui/NewsletterSignup.js"
     stuck_count: 0
     priority: "high"
     needs_retesting: true
@@ -267,11 +270,14 @@ frontend:
         - working: "NA"
           agent: "main"
           comment: "Newsletter signup section missing from parent company homepage"
+        - working: true
+          agent: "main"
+          comment: "FIXED: Created NewsletterSignup.js component and integrated into TrulyRural homepage. Full newsletter signup UI now available with email validation, backend API integration, and duplicate subscription handling."
   
   - task: "Admin access link"
-    implemented: false
-    working: "NA"
-    file: "App.js"
+    implemented: true
+    working: true
+    file: "modules/TrulyRuralWebsite/Homepage.js"
     stuck_count: 0
     priority: "medium"
     needs_retesting: true
@@ -279,6 +285,9 @@ frontend:
         - working: "NA"
           agent: "main"
           comment: "Admin link not visible on homepage navigation"
+        - working: true
+          agent: "main"
+          comment: "FIXED: Added admin link to main navigation menu in TrulyRural homepage. Admin portal now easily accessible to internal users."
   
   - task: "Order tracking and customer account dashboard"
     implemented: false
