@@ -26,6 +26,11 @@ from admin_core import admin_core_service
 from content_manager import content_manager_service
 from admin_api_comprehensive import get_admin_router
 
+# Module system imports
+from module_system import module_registry
+from truly_rural_module import truly_rural_module, truly_rural_template
+from d2c_store_module import d2c_store_module, d2c_store_template
+
 # Initialize FastAPI app with comprehensive configuration
 app = FastAPI(
     title="Truly Rural D2C Platform API",
