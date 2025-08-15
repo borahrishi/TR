@@ -173,7 +173,7 @@ class D2CStoreModule(BaseModule):
         async def get_featured_products():
             """Get featured products"""
             try:
-                if hasattr(self, 'database') and self.database:
+                if hasattr(self, 'database') and self.database is not None:
                     # Get products with high ratings or marked as featured
                     products_cursor = self.database.products.find({
                         "$or": [
