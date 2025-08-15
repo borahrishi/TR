@@ -152,6 +152,7 @@ const AdminDashboard = () => {
     { id: 'customers', name: 'Customers', icon: Users },
     { id: 'payments', name: 'Payments', icon: CreditCard },
     { id: 'websites', name: 'Websites', icon: Globe },
+    { id: 'email', name: 'Email Settings', icon: Mail },
     { id: 'settings', name: 'Settings', icon: Settings }
   ];
 
