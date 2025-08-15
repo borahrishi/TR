@@ -1303,7 +1303,9 @@ async def subscribe_newsletter(newsletter: dict, background_tasks: BackgroundTas
         
     except Exception as e:
         print(f"Newsletter subscription error: {e}")
-        raise HTTPException(status_code=500, detail="Failed to subscribe to newsletter")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Failed to subscribe to newsletter: {str(e)}")
 
 async def send_newsletter_welcome_email(email_service, subscriber_email: str, variables: dict):
     """Background task to send newsletter welcome email"""
