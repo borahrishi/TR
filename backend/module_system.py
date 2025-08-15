@@ -225,7 +225,7 @@ class ModuleRegistry:
     
     async def is_module_available(self, module_id: str) -> bool:
         """Check if module is available"""
-        if self.database:
+        if self.database is not None:
             module = await self.database.modules.find_one({"id": module_id})
             return module is not None
         return False
