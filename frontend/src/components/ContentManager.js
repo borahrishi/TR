@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   FileText, Globe, Edit, Eye, Plus, Trash2, Save, X, 
-  Image, Video, Type, Button, Layout, Grid, Star, 
+  Image, Video, Type, Layout, Grid, Star, 
   MessageSquare, Mail, Package, DollarSign, HelpCircle,
   ImageIcon, Map, Share2, Code, Move, Settings
 } from 'lucide-react';
