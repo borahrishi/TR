@@ -1164,7 +1164,9 @@ async def submit_contact_form(contact: dict, background_tasks: BackgroundTasks):
         
     except Exception as e:
         print(f"Contact form error: {e}")
-        raise HTTPException(status_code=500, detail="Failed to submit contact form")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Failed to submit contact form: {str(e)}")
 
 async def send_customer_confirmation_email(email_service, customer_email: str, variables: dict):
     """Background task to send customer confirmation email"""
