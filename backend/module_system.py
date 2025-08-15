@@ -278,7 +278,7 @@ class ModuleRegistry:
     async def load_installed_modules(self):
         """Load installed modules from database"""
         try:
-            if self.database:
+            if self.database is not None:
                 modules_cursor = self.database.modules.find({})
                 modules_list = await modules_cursor.to_list(length=None)
                 print(f"Loaded {len(modules_list)} installed modules")
